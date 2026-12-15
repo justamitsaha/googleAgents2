@@ -1,0 +1,17 @@
+# Python & uv environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# Generated eval traces & build artifacts
+tests/eval/traces/
+dist/
+build/
+*.egg-info/

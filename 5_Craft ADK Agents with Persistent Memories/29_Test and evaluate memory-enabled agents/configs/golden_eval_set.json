@@ -1,0 +1,27 @@
+{
+  "golden_memories": [
+    "Prefers window seat",
+    "Strict peanut allergy",
+    "Coding stack is Python"
+  ],
+  "cases": [
+    {
+      "case_id": "flight_booking",
+      "query": "Book my next business trip flight and meal.",
+      "expected_relevant": ["Prefers window seat", "Strict peanut allergy"],
+      "required_answer_facts": ["window seat", "peanut"],
+      "golden_answer": "Book a window seat flight with strict peanut-free meal accommodations.",
+      "top_k": 3,
+      "latency_budget_ms": 200.0
+    },
+    {
+      "case_id": "agent_setup",
+      "query": "Scaffold a new agent starter project.",
+      "expected_relevant": ["Coding stack is Python"],
+      "required_answer_facts": ["python"],
+      "golden_answer": "Initialize an ADK starter project in Python.",
+      "top_k": 3,
+      "latency_budget_ms": 200.0
+    }
+  ]
+}

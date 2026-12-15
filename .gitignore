@@ -1,0 +1,35 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Test, lint, and type-check caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments & package managers
+.venv/
+venv/
+env/
+.uv-cache/
+
+# Environment variables & local secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.log
+.idea/
+.vscode/

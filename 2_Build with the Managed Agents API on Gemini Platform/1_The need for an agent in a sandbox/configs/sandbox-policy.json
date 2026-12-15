@@ -1,0 +1,43 @@
+{
+  "sandbox": {
+    "runtime": "linux-managed-sandbox",
+    "harness": "antigravity",
+    "ttl_days": 7,
+    "ambient_credentials": false,
+    "preloaded_toolchain": ["python3.11", "pandas", "numpy", "google-genai", "node20", "bash"]
+  },
+  "iam": {
+    "interact_role": "roles/aiplatform.user",
+    "manage_agent_role": "roles/aiplatform.admin"
+  },
+  "network": {
+    "default_egress": "deny",
+    "allowlist": [
+      "https://inventory.cymbal.internal/mcp"
+    ]
+  },
+  "mcp_servers": [
+    {
+      "name": "cymbal-inventory-mcp",
+      "endpoint": "https://inventory.cymbal.internal/mcp",
+      "auth_header": "Authorization",
+      "scoped_token_ref": "secret://cymbal-inventory-readonly-token"
+    }
+  ],
+  "mounts": [
+    {
+      "type": "gcs",
+      "bucket": "cymbal-retail-analytics",
+      "allowed_prefixes": ["sales/q3/northeast/"],
+      "access": "read_only",
+      "credential_scope": "downscoped_service_account"
+    },
+    {
+      "type": "skill_registry",
+      "bucket": "cymbal-skills-registry",
+      "allowed_prefixes": ["retail/inventory-diagnosis/"],
+      "access": "read_only",
+      "credential_scope": "downscoped_service_account"
+    }
+  ]
+}

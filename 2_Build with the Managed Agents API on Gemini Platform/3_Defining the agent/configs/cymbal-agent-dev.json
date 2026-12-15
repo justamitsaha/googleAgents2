@@ -1,0 +1,22 @@
+{
+  "id": "cymbal-merch-analyst-dev",
+  "base_agent": "antigravity-preview-05-2026",
+  "description": "Development merchandising analyst with open egress for rapid prototyping.",
+  "system_instruction": "You are the Cymbal merchandising analyst. Read sales files under /.agent/data and diagnose product declines.",
+  "tools": ["bash", "file_read", "python_exec"],
+  "base_environment": {
+    "type": "remote",
+    "sources": [
+      {
+        "type": "gcs",
+        "source": "gs://cymbal-sales-dev",
+        "target": "/.agent/data"
+      }
+    ],
+    "network": {
+      "allowlist": [
+        {"domain": "*"}
+      ]
+    }
+  }
+}

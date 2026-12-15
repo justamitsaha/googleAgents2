@@ -1,0 +1,22 @@
+{
+  "project_id": "cymbal-prod",
+  "location": "us-central1",
+  "agent_id": "support-concierge",
+  "container_spec": {
+    "base_image": "us-docker.pkg.dev/vertex-ai/prediction/adk-python:1.0",
+    "build_install_script": [
+      "apt-get update && apt-get install -y --no-install-recommends jq sqlite3",
+      "pip install --no-cache-dir google-cloud-aiplatform>=1.80.0"
+    ],
+    "env": {
+      "ADK_PERSISTENCE_MODE": "managed"
+    }
+  },
+  "resources": {
+    "cpu_cores": 2,
+    "memory_gb": 4,
+    "persistent_storage_gb": 20,
+    "min_instances": 1,
+    "max_instances": 10
+  }
+}

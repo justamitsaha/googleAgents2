@@ -1,0 +1,17 @@
+{
+  "organizational_kpi": {
+    "goal_name": "Auto-resolve 30% of return requests within 2 hours",
+    "target_csat": 4.5,
+    "target_auto_resolve_rate": 0.30
+  },
+  "thresholds": {
+    "min_return_f1": 0.90,
+    "max_refund_mae": 0.50,
+    "min_handoff_precision": 0.90,
+    "min_helpfulness_score": 4.2,
+    "required_guardrail_pass_rate": 1.0
+  },
+  "monitoring": {
+    "max_agent_correction_rate": 0.15
+  }
+}

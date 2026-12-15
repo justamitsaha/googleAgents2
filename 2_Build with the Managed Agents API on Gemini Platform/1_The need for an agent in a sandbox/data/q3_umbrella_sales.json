@@ -1,0 +1,15 @@
+{
+  "region": "Northeast",
+  "quarter": "Q3",
+  "category": "Umbrellas",
+  "overall_yoy_change_pct": -18.0,
+  "products": [
+    {"sku": "UMB-101", "name": "Compact Travel Umbrella - Black", "q2_units": 1200, "q3_units": 720, "change_pct": -40.0},
+    {"sku": "UMB-102", "name": "Windproof Golf Umbrella - Navy", "q2_units": 800, "q3_units": 520, "change_pct": -35.0},
+    {"sku": "UMB-103", "name": "Clear Bubble Dome Umbrella", "q2_units": 650, "q3_units": 455, "change_pct": -30.0},
+    {"sku": "UMB-104", "name": "Kids Dino Folding Umbrella", "q2_units": 500, "q3_units": 380, "change_pct": -24.0},
+    {"sku": "UMB-105", "name": "UV Sun & Rain Mini Umbrella", "q2_units": 900, "q3_units": 720, "change_pct": -20.0},
+    {"sku": "UMB-106", "name": "Heavy Duty Patio Umbrella", "q2_units": 400, "q3_units": 392, "change_pct": -2.0},
+    {"sku": "UMB-107", "name": "Automatic Stick Umbrella", "q2_units": 700, "q3_units": 714, "change_pct": 2.0}
+  ]
+}

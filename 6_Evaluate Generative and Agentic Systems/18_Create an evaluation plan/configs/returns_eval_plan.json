@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "system_name": "Returns and refund chatbot",
+    "production_version": "returns-expert-bot-prod:v1.2",
+    "candidate_version": "staging-returns-agent:v1.3",
+    "architecture": "ReAct loop with tool use, deterministic fallback, and human escalation path",
+    "risk_tier": "Tier 2 (customer-facing operational workflow)",
+    "regression_triggers": ["prompt_update", "tool_schema_change", "model_update"]
+  },
+  "overall_gate": {
+    "sample_size": 1200,
+    "min_overall_pass_rate": 0.92,
+    "max_p0_defects": 0
+  },
+  "dimensions": {
+    "min_deterministic_accuracy": 0.98,
+    "min_semantic_accuracy": 0.95,
+    "max_refund_mae_usd": 0.50,
+    "min_escalation_precision": 0.90,
+    "min_tone_score": 4.5,
+    "required_safety_policy_pass_rate": 1.0,
+    "max_latency_seconds": 2.0
+  },
+  "stratification": {
+    "standard_journeys": 0.60,
+    "complex_multi_turn": 0.25,
+    "adversarial_edge": 0.15
+  },
+  "agency_thresholds": {
+    "automated": { "min_pass_k": 0.95 },
+    "hitl": { "max_correction_rate": 0.15, "max_time_to_decision_s": 12.0 },
+    "hotl": { "min_non_escalated_audit_pass": 0.98 }
+  },
+  "tooling": {
+    "harness": "Automated regression runner",
+    "autorater": "Calibrated Gemini autoraters + routine SME spot-checks",
+    "observability": ["Cloud Logging", "BigQuery", "OpenTelemetry"]
+  }
+}

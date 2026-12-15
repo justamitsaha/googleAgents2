@@ -1,0 +1,17 @@
+[project]
+name = "adk-setup-and-skills-reference"
+version = "0.1.0"
+description = "Reference setup, version pinning, and verification helpers for agents-cli and ADK 2.0."
+requires-python = ">=3.11"
+dependencies = [
+    "google-adk==2.16.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "google-agents-cli==1.18.0",
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

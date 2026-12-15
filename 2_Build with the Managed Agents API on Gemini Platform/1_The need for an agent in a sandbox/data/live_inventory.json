@@ -1,0 +1,12 @@
+{
+  "warehouse_region": "Northeast",
+  "inventory": {
+    "UMB-101": {"on_hand": 0, "reorder_point": 200, "stock_status": "OUT_OF_STOCK"},
+    "UMB-102": {"on_hand": 12, "reorder_point": 150, "stock_status": "CRITICAL_LOW"},
+    "UMB-103": {"on_hand": 8, "reorder_point": 120, "stock_status": "CRITICAL_LOW"},
+    "UMB-104": {"on_hand": 5, "reorder_point": 100, "stock_status": "CRITICAL_LOW"},
+    "UMB-105": {"on_hand": 0, "reorder_point": 180, "stock_status": "OUT_OF_STOCK"},
+    "UMB-106": {"on_hand": 190, "reorder_point": 80, "stock_status": "HEALTHY"},
+    "UMB-107": {"on_hand": 310, "reorder_point": 120, "stock_status": "HEALTHY"}
+  }
+}

@@ -1,0 +1,8 @@
+# Run and Operate Module Roadmap
+
+```mermaid
+flowchart LR
+    CP["Assembled Agent (Control Plane)"] --> L5["5. Execute agent & handle results (Background runs, streaming steps, typed outputs)"]
+    L5 --> L6["6. State across turns & blueprints (Multi-turn persistence, reusable blueprints)"]
+    L6 --> L7["7. Secure & harden for production (Operational & security hardening)"]
+```

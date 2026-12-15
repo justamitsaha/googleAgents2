@@ -1,0 +1,21 @@
+{
+  "project_id": "cymbal-prod",
+  "bindings": [
+    {
+      "member": "user:userA@gmail.com",
+      "role": "roles/aiplatform.sessionViewer",
+      "condition": {
+        "title": "Session Access Condition",
+        "expression": "api.getAttribute('aiplatform.googleapis.com/sessionUserId', '') == 'userA'"
+      }
+    },
+    {
+      "member": "user:userA@gmail.com",
+      "role": "roles/aiplatform.sessionViewer",
+      "condition": {
+        "title": "Memory Access Condition",
+        "expression": "api.getAttribute('aiplatform.googleapis.com/memoryScope', {}) == {'userId': 'userA'}"
+      }
+    }
+  ]
+}

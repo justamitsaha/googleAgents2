@@ -1,0 +1,27 @@
+{
+  "id": "cymbal-merch-analyst",
+  "base_agent": "antigravity-preview-05-2026",
+  "description": "Production Cymbal merchandising analyst with tightened domain allowlist.",
+  "system_instruction": "You are the Cymbal merchandising analyst. Analyze Q3 sales under /.agent/data and verify live inventory.",
+  "tools": ["bash", "file_read", "python_exec", "inventory_mcp"],
+  "base_environment": {
+    "type": "remote",
+    "sources": [
+      {
+        "type": "gcs",
+        "source": "gs://cymbal-sales-prod",
+        "target": "/.agent/data"
+      },
+      {
+        "type": "skill",
+        "source": "registry://cymbal/retail-diagnosis",
+        "target": "/.agent/skills/retail-diagnosis"
+      }
+    ],
+    "network": {
+      "allowlist": [
+        {"domain": "inventory.cymbal.internal"}
+      ]
+    }
+  }
+}

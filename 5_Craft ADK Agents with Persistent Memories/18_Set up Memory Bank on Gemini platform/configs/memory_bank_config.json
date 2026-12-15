@@ -1,0 +1,27 @@
+{
+  "generation_config": {
+    "model": "projects/{PROJECT}/locations/{LOCATION}/publishers/google/models/gemini-2.5-flash"
+  },
+  "similarity_search_config": {
+    "embedding_model": "projects/{PROJECT}/locations/{LOCATION}/publishers/google/models/text-embedding-005"
+  },
+  "ttl_config": {
+    "memory_revision_default_ttl": "31536000s"
+  },
+  "customization_configs": [
+    {
+      "memory_topics": [
+        { "managed_memory_topic": "USER_PERSONAL_INFO" },
+        { "managed_memory_topic": "USER_PREFERENCES" },
+        { "managed_memory_topic": "KEY_CONVERSATION_DETAILS" },
+        { "managed_memory_topic": "EXPLICIT_INSTRUCTIONS" }
+      ],
+      "consolidation_config": {
+        "revisions_per_candidate_count": 1
+      },
+      "generate_memories_examples": [],
+      "enable_third_person_memories": false
+    }
+  ],
+  "disable_memory_revisions": false
+}

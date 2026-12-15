@@ -1,0 +1,9 @@
+{
+  "displayName": "Order Support Agent",
+  "description": "Handles order status and return requests",
+  "adkAgentDefinition": {
+    "provisionedReasoningEngine": {
+      "reasoningEngine": "projects/PROJECT/locations/LOCATION/reasoningEngines/RESOURCE_ID"
+    }
+  }
+}
