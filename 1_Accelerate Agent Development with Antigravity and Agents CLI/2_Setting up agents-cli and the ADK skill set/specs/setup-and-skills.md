@@ -24,7 +24,21 @@ flowchart TD
 | `google-adk` | `==2.16.0` | Pinned in `pyproject.toml` |
 | `google-agents-cli` | `==1.18.0` | Pinned via `uv tool install google-agents-cli==1.18.0` |
 
-## 4. Gherkin Scenarios (Verification Contract)
+## 4. Technical Design
+
+### Verification Module Contracts (`verify_setup.py`)
+1. **Skill Inventory (`REQUIRED_SKILLS` & `PHASE_SKILLS`):**
+   - `REQUIRED_SKILLS` lists all 7 `google-agents-cli-*` skill directories expected in `~/.agents/skills/`: `google-agents-cli-workflow`, `google-agents-cli-adk-code`, `google-agents-cli-scaffold`, `google-agents-cli-eval`, `google-agents-cli-deploy`, `google-agents-cli-observability`, and `google-agents-cli-publish`.
+   - `skills_for_phase(phase)` maps a build phase (`scaffold`, `code`, `eval`, `deploy`, `observability`, `publish`) to `("google-agents-cli-workflow", "<phase-skill>")`, raising `ValueError` for unknown phases so context stays minimal.
+2. **Skill Directory Inspection (`check_skills_dir(skills_dir)`):**
+   - Checks that each required skill directory exists under `~/.agents/skills/`, returning `{"ok": bool, "present": list[str], "missing": list[str]}`.
+3. **Authentication Check (`check_auth(env, adc_file)`):**
+   - Treats Google Cloud ADC (`adc_file.is_file()`) as primary (`"gcloud_adc"`), and non-placeholder `GOOGLE_API_KEY` as fallback (`"api_key"`).
+4. **Environment Aggregation (`evaluate_environment(prereqs, skills, auth)`):**
+   - Checks `python` (`>=3.11`), `uv`, `node` (`>=18.0.0` via `parse_semver`), `agents_cli`, `skills`, and `auth`.
+   - Returns `"READY"` when `remediations` is empty; otherwise `"INCOMPLETE"` with exact remediation commands (such as `uvx google-agents-cli==1.18.0 setup`).
+
+## 5. Gherkin Scenarios (Verification Contract)
 
 ```gherkin
 Feature: ADK Toolchain Verification

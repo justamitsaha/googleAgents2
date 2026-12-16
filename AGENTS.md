@@ -35,6 +35,7 @@ When converting or creating a lesson:
   2. **Concept-first explanations** teaching *why* each tool, pattern, or API exists before showing commands or code.
   3. **End-to-End Walkthrough** connecting the concepts directly to the lesson's `specs/`, code modules, configs, and `tests/` using accurate relative links from the lesson root.
   4. **Local Verification** instructions showing how to run tests and demos offline.
+  5. **Applying These Principles From Scratch** at the end of the guide, explaining the concrete steps to adopt that lesson's concepts and setup in any brand-new generic project.
 
 ### 5. Offline Verification & Safety Boundaries
 - Unit tests in `tests/test_<topic>.py` (`unittest`) must map **1-to-1** to the Gherkin scenarios in `specs/<topic>.md` and run offline without external network/API credentials.

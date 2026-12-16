@@ -40,6 +40,7 @@ Use this procedure whenever converting a lesson in `googleAgents2` from the lega
      2. **Concept-Driven Sections:** Explain *why* each idea, tool, or API exists and how it works mentally before showing commands or code.
      3. **Reference Walkthrough:** Map the concepts directly to the actual files in the lesson folder using relative links from the lesson root (e.g., `[specs/...](specs/...)`, `[tests/...](tests/...)`).
      4. **Local Verification:** Exact commands to run the tests and any local demo offline.
+     5. **Applying These Principles From Scratch:** Close the guide with a practical, step-by-step checklist showing how to adopt that lesson's concepts in any new generic project from scratch.
    - Remove the fragmented `docs/*.md` files (and the empty `docs/` folder) once their knowledge is completely integrated.
 
 6. **Verify & Update Tracker:**

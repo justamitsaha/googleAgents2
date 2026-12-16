@@ -12,6 +12,7 @@ Building production AI agents requires more than calling a language model in a l
 3. **Spec-Driven Development (SDD) & Gherkin**: Why writing a technical spec and Given-When-Then scenarios *before* generating code prevents AI drift and makes code safely regenerable.
 4. **Bridging the Domain Knowledge Gap with `agents-cli` & ADK 2.0**: Why coding agents fall back to outdated ADK 1.x patterns out of the box, and how `agents-cli` installs domain skills (`~/.agents/skills/`) to enforce ADK 2.0 graph workflows.
 5. **End-to-End Walkthrough of the Reference Example**: How every concept above appears in [`specs/expense-agent.md`](specs/expense-agent.md), [`agent.py`](agent.py), and [`tests/test_expense_agent.py`](tests/test_expense_agent.py).
+6. **Applying These Principles in Any New Project From Scratch**: A concrete, reusable checklist for setting up Git, `AGENTS.md`, skills, SDD specs, and offline tests in a brand-new project.
 
 ---
 
@@ -179,3 +180,29 @@ flowchart TD
 From this lesson directory, you can run the unit tests and local demo script offline using standard Python:
 - Run all 5 Gherkin-mapped scenario tests: `python -m unittest discover -s tests -v`
 - Run the sample local scenarios (under `$100`, SSN redaction, and prompt injection): `python agent.py`
+
+---
+
+## 6. Applying These Principles in Any New Project From Scratch
+
+You do not need this course repository to use this workflow. Whenever you start a brand-new generic project (an ADK agent, a backend service, or an automation pipeline), follow this six-step setup so your AI coding assistant works from clear specifications instead of guesswork:
+
+1. **Establish the Repository Boundary (`git init` + `.gitignore`):**
+   Initialize Git at your project root and add a `.gitignore` for caches, virtual environments, and `.env` secrets. Antigravity walks upward to the Git root to discover project rules and skills, and clean diffs make reviewing delegated code edits effortless.
+2. **Load Up-to-Date Domain Knowledge (`agents-cli` & Skills):**
+   - For ADK / Gemini projects, ensure the `google-agents-cli` skills are installed in `~/.agents/skills/` (`uvx google-agents-cli==1.18.0 setup`).
+   - For project-specific workflows or internal conventions, add custom `SKILL.md` files under `.agents/skills/<skill-name>/SKILL.md` inside your repo so every contributor (and agent) shares the same runbooks.
+3. **Create a Root `AGENTS.md` (Your Project Constitution):**
+   Write a short `AGENTS.md` at the repo root defining your team's non-negotiables: coding standards, where deterministic logic must stay outside the LLM, how tests must run offline, and which frameworks/versions are allowed.
+4. **Pin Runtime & Dependencies Upfront:**
+   Create `pyproject.toml` (or your stack's lockfile/manifest) with explicit versions (e.g., `requires-python = ">=3.11"`, `google-adk==2.16.0`) *before* prompting for implementation so the AI never falls back to deprecated APIs.
+5. **Write `specs/<feature>.md` Before Generating Code:**
+   Author one spec per major feature containing the **4 SDD pillars**:
+   - **Background ("Why")** — business intent and why deterministic/security boundaries exist.
+   - **Visual Architecture** — a Mermaid flowchart of nodes, branches, and HITL pauses.
+   - **Pinned Versions** — exact framework versions used by the feature.
+   - **Technical Design + Gherkin Scenarios** — input/output schemas and `Given / When / Then` scenarios serving as your Definition of Done.
+6. **Build in Short `Describe → Delegate → Direct` Iterations:**
+   - Prompt the agent against one scenario at a time (e.g., *"Review `specs/<feature>.md` and implement Scenario 1 with matching unit tests."*).
+   - Map automated tests (`tests/test_<feature>.py`) 1-to-1 to your Gherkin scenarios using mocks/stubs for external LLMs or APIs so verification runs in milliseconds offline.
+   - Inspect every conditional boundary (`<` vs `<=`, `>=` vs `>`) and security gate before moving to the next scenario—keeping your spec as the durable source of truth and your code safely regenerable.

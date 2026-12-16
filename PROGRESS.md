@@ -4,8 +4,8 @@ Tracks the conversion of each lesson from legacy `docs/01..03.md` summaries into
 
 ### 1_Accelerate Agent Development with Antigravity and Agents CLI
 - [x] `1_Antigravity and agents-cli in the ADK development workflow` → [`antigravity-and-agents-cli-workflow.md`](1_Accelerate%20Agent%20Development%20with%20Antigravity%20and%20Agents%20CLI/1_Antigravity%20and%20agents-cli%20in%20the%20ADK%20development%20workflow/antigravity-and-agents-cli-workflow.md)
-- [ ] `2_Setting up agents-cli and the ADK skill set`
-- [ ] `3_The local ADK development loop`
+- [x] `2_Setting up agents-cli and the ADK skill set` → [`setting-up-agents-cli-and-skills.md`](1_Accelerate%20Agent%20Development%20with%20Antigravity%20and%20Agents%20CLI/2_Setting%20up%20agents-cli%20and%20the%20ADK%20skill%20set/setting-up-agents-cli-and-skills.md)
+- [x] `3_The local ADK development loop` → [`local-adk-development-loop.md`](1_Accelerate%20Agent%20Development%20with%20Antigravity%20and%20Agents%20CLI/3_The%20local%20ADK%20development%20loop/local-adk-development-loop.md)
 
 ### 2_Build with the Managed Agents API on Gemini Platform
 - [ ] `1_The need for an agent in a sandbox`
