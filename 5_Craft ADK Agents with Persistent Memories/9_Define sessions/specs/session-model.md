@@ -1,6 +1,9 @@
 # Spec: Session Events, Working State, and Stateless Replay
 
-## Architecture
+## 1. Background
+- **Purpose**: Define an ADK **Session** (`events[]` chronological log + `state{}` mutable working memory scoped to `user_id`), show how stored events project into Gemini's `{role, parts}` `contents` list for full-history replay, and demonstrate why stateless production workers require external persistent stores (`JsonFileSessionStore` / managed Sessions) instead of process-local memory (`InMemorySessionStore`).
+
+## 2. Visual Architecture
 
 ```mermaid
 sequenceDiagram
@@ -20,7 +23,25 @@ sequenceDiagram
     R-->>U: Agent reply
 ```
 
-## Scenarios
+## 3. Pinned Versions
+| Component / Contract | Value / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for session model and replay simulation |
+| Gemini Model | `gemini-2.5-flash` | Target model for `client.models.generate_content(...)` |
+| Event & Role Constraints | `VALID_GEMINI_ROLES = {"user", "model"}`, `VALID_EVENT_TYPES = {"user_input", "agent_response", "tool_call", "tool_output"}` | Enforced in `SessionEvent.__post_init__` |
+
+## 4. Technical Design
+
+### Session & Replay Contracts (`session_model.py`)
+1. **`SessionEvent` & `Session`:**
+   - `SessionEvent` validates `event_type`, `role` (`"user"` or `"model"`), and non-empty `parts`, projecting to `{"role": ..., "parts": ...}`.
+   - `Session` isolates `events` and mutable `state` per `session_id` and `user_id`, rendering `to_gemini_contents()`.
+2. **`SessionStore` Implementations (`InMemorySessionStore` vs. `JsonFileSessionStore`):**
+   - `InMemorySessionStore` simulates ephemeral single-process dev storage (detached copies on load/save; lost across instances).
+   - `JsonFileSessionStore` simulates durable database/managed Sessions surviving worker restarts.
+3. **`StatelessAgentRunner`:** Loads session from store, appends `user_input` (plus `tool_call` / `tool_output` and `state["cart"]` updates on `"add "` commands), sends full `to_gemini_contents()` to `MockGeminiClient.models.generate_content()`, appends `agent_response`, and persists back via `save_session()`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Session Events, Working State, and Stateless Replay

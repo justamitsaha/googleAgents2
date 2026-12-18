@@ -14,7 +14,25 @@ flowchart LR
     AGENT -->|"Writes final text"| STATE["Session State['billing_response']"]
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Version / Value | Notes |
+|---|---|---|
+| Python | `>=3.11` | Required for ADK 2.x runtime and type-hint introspection |
+| `google-adk` | `2.16.0` (with `adk_core.py` offline fallback) | Allows offline tests without live API credentials |
+| Default Model Alias | `gemini-flash-latest` | Alias future-proofs against static model version retirement |
+
+## 4. Technical Design
+
+### ADK Core Contracts (`adk_core.py`)
+1. **`Agent`:** Validates non-empty `name`, `model`, and `instruction`; supports multi-agent fields (`description`, `tools`, `output_key`); raises `ModelCompatibilityError` when `output_schema` is combined with non-empty `tools` unless `allow_tools_with_output_schema=True`.
+2. **`build_tool_schema(fn)`:** Inspects `inspect.signature(fn)`, `get_type_hints(fn)`, and `inspect.getdoc(fn)` to emit JSON-schema parameter definitions and `required` lists.
+3. **`load_root_agent(module)`:** Resolves mandatory module-level `root_agent` or raises `LookupError`.
+4. **`LocalRunner.run(user_message, session_state)`:** Executes the turn loop (`model_call` → `tool_call` → `tool_result` → `final_response`), records `TraceEvent`s, and writes `final_response` to `session_state[agent.output_key]`.
+
+### Billing Specialist Module (`my_agent/agent.py`)
+- Defines typed tools `lookup_account(account_id: str)` and `list_invoices(account_id: str)` (returning structured `"NOT_FOUND"` / empty lists rather than raising on missing accounts), wires `billing_agent` with `output_key="billing_response"`, and exports `root_agent = billing_agent`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: ADK Core Model, Agent Configuration & Local Runner

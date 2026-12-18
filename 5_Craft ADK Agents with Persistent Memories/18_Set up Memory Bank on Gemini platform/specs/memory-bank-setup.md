@@ -1,6 +1,15 @@
 # Spec: Setting Up Memory Bank on Gemini Platform
 
-## Architecture
+## 1. Background ("Why")
+
+Provisioning long-term agent memory in production requires more than enabling a vector store: unconfigured extraction stores noisy small talk, unguarded custom service accounts expose or corrupt user data, and unexpiring memories accumulate stale privacy liabilities.
+
+Setting up Memory Bank through explicit `memory_bank_config` rules and IAM guardrails enforces three operational safeguards:
+- **Least-privilege IAM separation:** Default Agent Runtime agents work out of the box, while custom service accounts are rejected with `PermissionError` unless explicitly granted `aiplatform.memories.generate` and `aiplatform.memories.retrieve`.
+- **Topic-gated extraction & revision consolidation:** Only statements matching `memory_topics` (managed or custom with few-shot examples) produce `ADD`, `UPDATE`, or `DELETE` `MemoryRevision` transitions evaluated against `revisions_per_candidate_count`.
+- **Predictable lifecycle with TTL:** `memory_revision_default_ttl` (parsed as `<int>s`) deterministically hides and purges expired records unless intentionally omitted for permanent retention.
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart TB
@@ -20,7 +29,30 @@ flowchart TB
     TTL -->|no| Ret[Similarity Search Retrieve]
 ```
 
-## Scenarios
+## 3. Pinned Versions & Dependencies
+
+- **Runtime:** Python `>=3.11` (standard library `dataclasses`, `re`, `time`, `uuid`, `json`, `unittest`)
+- **Platform SDK Reference:** `vertexai.Client` (`client.agent_engines.create(config={"context_spec": {"memory_bank_config": ...}})`)
+- **Default Pinned Models (`configs/memory_bank_config.json`):** `gemini-2.5-flash` (`generation_config.model`) and `text-embedding-005` (`similarity_search_config.embedding_model`)
+- **Default TTL:** `"31536000s"` (365 days)
+
+## 4. Technical Design
+
+| Component | Role | Contract / Constraints |
+| :--- | :--- | :--- |
+| `ServiceIdentity` | IAM principal evaluator | Grants access if `is_default_runtime_agent=True` or required permission (`PERM_GENERATE`, `PERM_RETRIEVE`) present; otherwise raises `PermissionError` |
+| `MemoryBankConfig` | Parsed configuration schema | Resolves `{PROJECT}` / `{LOCATION}`, validates `MANAGED_MEMORY_TOPICS`, `parse_ttl_seconds()`, `revisions_per_candidate_count >= 1`, `enable_third_person_memories`, `disable_memory_revisions` |
+| `MemoryRevision` & `_MemoryCandidate` | Revision history ledger | Tracks `ADD` / `UPDATE` / `DELETE` transitions and `expires_at` per `(user_id, candidate_key)` |
+| `MemoryBankInstance` | Stateful engine simulator | Implements `generate_memories()` (IAM -> topic filter -> `ADD`/`UPDATE`/`DELETE`) and `retrieve_memories()` (IAM -> `_purge_expired` -> similarity match) |
+| `VertexAiClient` | Offline platform client facade | `agent_engines.create(config=...)` returns `MemoryBankInstance` with `api_resource.name` and `memory_bank_id` |
+
+**Configuration & Lifecycle Invariants:**
+1. Invalid `memory_revision_default_ttl` formats not matching `<int>s` raise `ValueError`.
+2. Empty `memory_topics` defaults to all four `MANAGED_MEMORY_TOPICS`; explicit lists act as strict whitelists rejecting unmatched small talk.
+3. `disable_memory_revisions=True` retains only the latest revision, while `False` retains revision snapshots for `revisions_per_candidate_count` consolidation context.
+4. `retrieve_memories()` excludes tombstoned (`DELETE`) candidates and purges records where `now >= expires_at`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Memory Bank Setup, IAM, Customization, Consolidation, and TTL

@@ -1,6 +1,15 @@
 # Spec: Memory Consolidation Engine
 
-## Architecture
+## 1. Background ("Why")
+
+Simply appending extracted facts to a vector store causes persistent memory to degrade rapidly: paraphrases create clutter ("flight to NYC" vs. "trip to New York"), contradictions coexist ("window seat" vs. "aisle seat"), coarse goals fail to evolve cleanly, and expired context lingers past its useful lifetime.
+
+Memory consolidation solves these four failure modes via deterministic transaction rules:
+- **Canonical candidate merging & conflict resolution:** Step 1 selects semantically equivalent candidates; Step 2 evaluates duplication, evolution, or invalidation (`ADD`, `UPDATE`, `DELETE`); Step 3 writes atomic updates plus provenance `TransactionLogEntry` records.
+- **Metadata isolation via `metadata_merge_strategy`:** Supporting `MERGE`, `OVERWRITE`, and `REQUIRE_EXACT_MATCH` lets multi-tenant or multi-channel memories govern whether updates combine attributes, replace tags, or isolate records whose metadata differs.
+- **Scoped per-request extraction (`allowed_topics`) & decay (`PRUNE_TTL`):** Restricting topics per call and deterministically pruning records past `expires_at` before retrieval/consolidation keeps memory stores lean and trustworthy.
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart TB
@@ -15,7 +24,27 @@ flowchart TB
     Analyze --> Tx[3. Transactional Commit\nADD / UPDATE / DELETE + Metadata + Provenance]
 ```
 
-## Scenarios
+## 3. Pinned Versions & Dependencies
+
+- **Runtime:** Python `>=3.11` (standard library `dataclasses`, `time`, `uuid`, `json`, `unittest`)
+- **Valid `metadata_merge_strategy` Values:** `{"MERGE", "OVERWRITE", "REQUIRE_EXACT_MATCH"}` (default `"MERGE"`)
+- **Topic Override Keys (`allowed_topics`):** `managed_memory_topic` and `custom_memory_topic_label`
+
+## 4. Technical Design
+
+| Component | Role | Contract / Guarantees |
+| :--- | :--- | :--- |
+| `ConsolidatedRecord` | Stored canonical memory | Stores `memory_id`, `user_id`, `semantic_key`, `topic`, `content`, typed `metadata`, timestamps, `expires_at` |
+| `TransactionLogEntry` | Provenance audit trail | Records `operation` (`ADD`, `UPDATE`, `DELETE`, `PRUNE_TTL`), `reason`, `previous_content`, `new_content`, `timestamp` |
+| `_merge_metadata()` | Strategy-driven metadata resolver | Applies `MERGE` (union with incoming precedence), `OVERWRITE` (replace dict), or `REQUIRE_EXACT_MATCH`; raises `ValueError` on unknown strategy |
+| `ConsolidationEngine` | 3-step transactional engine | `generate()` prunes expired records -> resolves `allowed_topics` -> selects candidates -> commits `ADD` / `UPDATE` / `DELETE`; `retrieve_active()` returns non-expired records |
+
+**Consolidation Rules:**
+1. Under `REQUIRE_EXACT_MATCH`, only candidates where `candidate.metadata == incoming_meta` match; mismatches leave existing candidates intact and emit `ADD`.
+2. Any stored record where `now >= expires_at` is deleted before candidate selection or active retrieval, logging `PRUNE_TTL`.
+3. Passing `allowed_topics` limits extraction strictly to the listed `managed_memory_topic` and `custom_memory_topic_label` values for that call.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Memory Consolidation, Metadata Merge Strategies, and Topic Restriction

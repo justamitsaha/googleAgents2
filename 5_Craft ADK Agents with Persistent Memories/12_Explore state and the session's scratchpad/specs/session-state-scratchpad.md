@@ -1,6 +1,15 @@
 # Spec: Session State Scratchpad & Scoped Updates
 
-## Architecture
+## 1. Background ("Why")
+
+Stateless LLM prompts force an agent to re-discover user preferences, workflow progress, and intermediate findings on every turn—wasting tokens and inviting drift. ADK solves this by giving each conversation a structured key-value scratchpad (`session.state`) backed by deterministic scope routing and an append-only event log.
+
+Three architectural principles keep state predictable and safe:
+- **Explicit persistence via events:** Direct in-memory dictionary edits are fragile and invisible to history/storage. Every durable mutation must flow through `session_service.append_event()` with an `EventActions.state_delta` payload so session state stays synchronized with the audit trail.
+- **Deterministic scope boundaries by key prefix:** Prefixing keys (`(none)`, `user:`, `app:`, `temp:`) enforces isolation without runtime heuristics—preventing one user's settings or transient per-turn scratch values from leaking across sessions or users.
+- **Template safety before model invocation:** Interpolating `{key}` placeholders in agent instructions deterministically fails fast with `KeyError` if required state keys are absent, catching broken workflows before spending LLM calls.
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart TB
@@ -20,7 +29,30 @@ flowchart TB
     Sess & User & App -->|"{key}" template render| Prompt[LlmAgent Instruction]
 ```
 
-## Scenarios
+## 3. Pinned Versions & Dependencies
+
+- **Runtime:** Python `>=3.11` (standard library `asyncio`, `dataclasses`, `re`, `json`, `unittest`)
+- **Target ADK Model Identifier:** `model="gemini-flash-latest"` (referenced in `LlmAgent`)
+- **Scope Prefix Contract:** `(none)` (session-local), `user:` (cross-session per `(app_name, user_id)`), `app:` (cross-user per `app_name`), `temp:` (invocation-only, stripped in `_apply_delta` during `append_event`)
+
+## 4. Technical Design
+
+| Component | Role | Key Methods / Fields |
+| :--- | :--- | :--- |
+| `EventActions` & `Event` | Event payload carrying state changes | `state_delta: dict[str, Any]`, `invocation_id`, `author`, `content` |
+| `Session` | In-memory view of state & event history | `id`, `app_name`, `user_id`, `state`, `events` |
+| `StateAwareSessionService` | Scoped storage & event-driven persistence | `create_session()`, `get_session()`, `append_event()`, `_compose_state()`, `_apply_delta()` |
+| `TrackedState` | Mutable state proxy inside contexts | Records mutations in `state_delta` for `on_before_agent_call`, tools, and `on_after_agent_call` |
+| `CallbackContext` / `ToolContext` | Safe mutation contexts for callbacks/tools | Exposes `.state` backed by `TrackedState` |
+| `LlmAgent` | Prompt templating & invocation lifecycle | `instruction`, `output_key`, `tools`, `render_instruction()`, `run_invocation()` |
+
+**Invocation Flow & Persistence Rule:**
+1. `LlmAgent.run_invocation()` wraps session state in `TrackedState` so `on_before_agent_call` callbacks, tools (`ToolContext`), and `on_after_agent_call` callbacks share reads and writes (including `temp:` keys) within the active invocation.
+2. `render_instruction()` substitutes `{key}` placeholders (`_TEMPLATE_VAR_RE = re.compile(r"\{([a-zA-Z0-9_:]+)\}")`) from the live invocation state and raises `KeyError` if any referenced key is missing.
+3. If `output_key` is set on `LlmAgent`, the agent's final response is written into `state_delta[output_key]`.
+4. `StateAwareSessionService.append_event()` commits the `Event`, applies non-`temp:` keys into session, `user:`, or `app:` storage (`_apply_delta()`), drops `temp:` keys, and recomposes `session.state` (`app:` -> `user:` -> session local).
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Session State Scratchpad, Scopes, and Update Mechanisms

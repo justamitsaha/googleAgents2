@@ -21,7 +21,27 @@ sequenceDiagram
     Note over Runner,Exec: try/finally guarantees sandbox deletion even on exception
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Value / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Async `Runner.run_async` + `IsolatedAsyncioTestCase` |
+| `REQUIRED_SANDBOX_REGION` | `us-central1` | Enforced by `AgentEngineSandboxCodeExecutor` |
+| ADK Services | `InMemorySessionService`, `InMemoryArtifactService`, `InMemoryMemoryService` | Swap `InMemoryMemoryService` for Agent Memory Bank in prod |
+
+## 4. Technical Design
+
+### Executors, Async Runner & Cleanup (`adk_code_workflow.py`)
+1. **`AgentEngineSandboxCodeExecutor` vs. `BuiltInCodeExecutor`:**
+   - `AgentEngineSandboxCodeExecutor` validates `sandbox_resource_name` matches `us-central1` (raising `ValueError` otherwise), isolates execution, and persists Python variables in `SandboxRecord.namespace` across turns while updating `last_active_at`.
+   - `BuiltInCodeExecutor` runs in-process with a fresh ephemeral namespace per call (stateless).
+2. **`Runner.run_async(...)`:**
+   - Wires `LlmAgent`, `session_service`, `artifact_service`, and `memory_service`.
+   - Yields `RunnerEvent("code_generated")`, `RunnerEvent("code_result")`, and `RunnerEvent("final_response")` (where `is_final_response() == True`).
+3. **Cleanup & Cost Control (`SandboxBackendRegistry` & `financial_analyst_demo.py`):**
+   - `run_financial_analyst_session()` wraps multi-turn `run_async` loops in `try/finally` calling `registry.delete(sandbox_name)` even if a turn raises.
+   - `SandboxBackendRegistry.sweep_idle(now, idle_timeout)` deletes sandboxes idle past `idle_timeout`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Integrating Code Execution into ADK Agent Workflows

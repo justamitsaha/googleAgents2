@@ -54,6 +54,22 @@ class AdaptiveRubricsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pipeline.evaluate_with_rubric(rubric=malformed, score=5.0)
 
+        too_broad = GeneratedRubric(
+            task_id="broad",
+            domain="poetry",
+            prompt="Write a haiku about autumn",
+            criteria=tuple(
+                AdaptiveCriterion(f"Haiku rule {i}", f"Check haiku syllable {i}")
+                for i in range(6)
+            ),
+            scale_min=0,
+            scale_max=10,
+        )
+        broad_audit = meta.audit(too_broad)
+        self.assertFalse(broad_audit["passed"])
+        self.assertIn("too_broad_criteria_count", broad_audit["failures"])
+        self.assertIn("non_standard_scale", broad_audit["failures"])
+
     def test_scenario_prevent_misleading_cross_domain_aggregation(self) -> None:
         gen = AdaptiveRubricGenerator()
         pipeline = AdaptiveEvaluationPipeline()

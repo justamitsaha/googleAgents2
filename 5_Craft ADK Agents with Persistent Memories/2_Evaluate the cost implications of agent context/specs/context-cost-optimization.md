@@ -17,7 +17,26 @@ flowchart LR
     end
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Model | Value / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for cost simulation and optimization benchmarks |
+| Token Estimator | `~4 chars/token` (`count_tokens`) | Deterministic offline token counter |
+| `PricingModel` Baseline | `$0.30 / 1M` input, `$1.20 / 1M` output | Latency: `180.0 ms` base + `35.0 ms / 1k` input tokens |
+
+## 4. Technical Design
+
+### Optimization Strategies & Benchmark Contracts (`context_cost_optimizer.py`)
+1. **`CompactionStrategy(history_cap_tokens, keep_recent_turns)`:**
+   - Keeps `pinned_facts` intact, retains recent turns within `history_cap_tokens`, condenses older turns into a count recap, and trims oversized bodies if needed.
+2. **`ProgressiveDisclosureEngine(steps)`:**
+   - Exposes only the active `WorkflowStep.instructions` and unlocks Step K+1 rules only when `advance()` is called.
+3. **`ContextualRetriever(knowledge_base)`:**
+   - Replaces `preload_all_text()` with query-time `lookup(query, top_k=1)` matching only relevant articles.
+4. **`simulate_naive_vs_optimized(...)`:**
+   - Compares monolithic prompt + full wiki + unbounded history replay (`O(N^2)` token growth) against the 3-strategy pipeline, reporting total input tokens, cost, average latency, `overflow_turn`, and `token_reduction_pct`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Evaluating and Optimizing Agent Context Cost

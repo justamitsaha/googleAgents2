@@ -1,6 +1,16 @@
 # Spec: Placing Retrieved Memories at Inference
 
-## Architecture
+## 1. Background ("Why")
+
+Retrieving accurate memories still produces poor answers if they are placed in the wrong slot of the model's context window. Putting multimodal parts into text-only system instructions crashes requests; stuffing irrelevant hobbies into system prompts derails unrelated technical queries; and injecting third-person notes into dialogue without framing tricks the model into thinking the user spoke them.
+
+The hybrid placement specification enforces four structural guardrails at inference time:
+- **Hybrid routing (`HybridContextAssembler`):** Stable text profiles and procedural playbooks occupy `<MEMORIES>` inside `system_instruction`, while transient episodic notes and multimodal (`media_part`) memories route into conversation `contents`.
+- **Text-only & over-influence guards:** `render_system_memories_block()` raises `ValueError` on `media_part` and suppresses unrelated memories (`suppress_unrelated_overinfluence=True`) when token overlap with the prompt is zero unless `always_include=True`.
+- **History framing & post-lock reactive tools:** `inject_memories_into_history()` wraps notes in `[MEMORY CONTEXT — background reference, not spoken dialogue]` and warns on non-`first_person` perspective; `LoadMemoryTool` appends strictly to `prompt.contents` after `system_locked=True`.
+- **Online procedural adaptation:** Injecting proven playbooks into prompts changes next-turn output behavior immediately without offline fine-tuning or changing `model_weights_version`.
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart TB
@@ -14,7 +24,29 @@ flowchart TB
     Sys & Proc & PreTurn & ToolRes --> LLM[LLM Context Window]
 ```
 
-## Scenarios
+## 3. Pinned Versions & Dependencies
+
+- **Runtime:** Python `>=3.11` (standard library `dataclasses`, `re`, `json`, `unittest`)
+- **System Template Pattern:** `<MEMORIES>\nHere is some information about the user:\n...\n</MEMORIES>`
+- **History Positions Supported:** `"before_history"` and `"before_latest_turn"`
+
+## 4. Technical Design
+
+| Component | Role | Contract / Constraints |
+| :--- | :--- | :--- |
+| `MemoryEntry` | Inference-ready memory item | Carries `fact`, `stability` (`stable` \| `transient` \| `procedural`), `perspective` (`first_person` \| `third_person`), optional `media_part`, `always_include` |
+| `render_system_memories_block()` | System instruction renderer | Rejects `media_part` with `ValueError`; filters zero-overlap entries when `suppress_unrelated_overinfluence=True` and `not always_include` |
+| `inject_memories_into_history()` | Dialogue context injector | Validates position (`before_history` \| `before_latest_turn`); prepends non-spoken banner and emits perspective warning when `perspective != "first_person"` |
+| `LoadMemoryTool` | Post-lock reactive retriever | Requires `prompt.system_locked=True`; appends `function_response` + media parts solely to `prompt.contents` |
+| `HybridContextAssembler` | Hybrid context orchestrator | Routes `media_part` / `transient` to history and remaining text memories to system instructions; returns locked `InferencePrompt` |
+| `ProceduralAdaptableAgent` | Online vs. RLHF demonstrator | Updates behavior next turn via `learn_playbook()` while preserving `model_weights_version = "base-weights-v1.0"` |
+
+**Placement Invariants:**
+1. System instructions never receive `media_part` payloads (`ValueError`).
+2. Reactive `LoadMemoryTool` calls never mutate `prompt.system_instruction`.
+3. `ProceduralAdaptableAgent` flips JSON schema compliance via prompt playbook injection without changing model weights.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Inference Memory Placement, Constraints, and Online Procedural Adaptation

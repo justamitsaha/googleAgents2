@@ -14,7 +14,30 @@ flowchart LR
     E -.->|"Background async"| P["4. Consolidate & Persist (Memory Bank + Session)"]
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Value / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for context payload, compression, and persistence simulation |
+| Token Estimator | `~4 chars/token` (`estimate_tokens`) | Deterministic offline budget guard for `history_budget_tokens` |
+| ADK Persistence Triad | `SessionStore`, `MemoryBank`, `SkillsRegistry` | Maps 1-to-1 to Sessions, Memory Bank, and Skills Registry on Gemini platform |
+
+## 4. Technical Design
+
+### Context Anatomy & Persistence Contracts (`context_engine.py`)
+1. **Three Context Categories (`ContextPayload`):**
+   - `BehaviorContext`: `system_instruction`, `tool_schemas`, `few_shot_examples`.
+   - `EvidenceContext`: `long_term_memories`, `rag_documents`, `loaded_skills`, `tool_outputs`, `sub_agent_outputs`, `artifacts`.
+   - `ImmediateContext`: `history_summary`, `recent_turns`, `scratchpad`, `user_prompt`.
+2. **Anti-Rot Compression (`compress_history`):**
+   - When turn tokens exceed `history_budget_tokens` and `len(turns) > keep_recent_turns`, summarizes older turns into `"Earlier summary: ..."` and retains recent turns within budget (`was_compressed=True`).
+3. **ADK Persistence Triad (`SessionStore`, `MemoryBank`, `SkillsRegistry`):**
+   - `SessionStore`: scoped per `session_id` (turns + scratchpad).
+   - `MemoryBank`: consolidates user facts across sessions (`consolidate`) and retrieves only query-matching memories (`retrieve`).
+   - `SkillsRegistry`: loads only keyword-relevant domain skills (`load_relevant`).
+4. **4-Stage Lifecycle (`ContextManager.run_turn`):**
+   - Blocking hot path (`retrieve` → `assemble`), followed by `llm_fn(payload)`, then session append + background memory consolidation (`background_jobs`).
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Dynamic Context Engineering and ADK Persistence

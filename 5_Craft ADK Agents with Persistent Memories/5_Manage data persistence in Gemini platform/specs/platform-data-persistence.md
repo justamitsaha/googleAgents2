@@ -1,6 +1,10 @@
 # Spec: Gemini Platform Data Persistence & Agent Runtime
 
-## Architecture
+## 1. Background
+- **Purpose**: Model managed persistence on the Gemini platform—combining **Agent Platform Sessions** (`SessionEvents` scoped by required `user_id`), **Memory Bank** (automated `GenerateMemories` extraction + explicit `CreateMemory` tool + `RetrieveMemories` simple/similarity recall), **Skill Registry** (intent-based discovery), and **Agent Runtime** (custom container build scripts, integrated compute/storage, and full deploy/query/delete lifecycle).
+- **Why managed persistence**: Keeps conversation history, cross-session user memory, and skill packages durable across restarts while letting ADK wire the 6-step loop automatically (and allowing direct API calls for non-ADK clients).
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart LR
@@ -19,7 +23,25 @@ flowchart LR
     ToolExec -->|Discover / Load Skill| SR[(Skill Registry\nInstructions + Code + Docs)]
 ```
 
-## Scenarios
+## 3. Pinned Versions
+| Component / Dependency | Version / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for offline persistence simulation |
+| `google-cloud-aiplatform` | `>=1.80.0` | Installed in `configs/runtime_deployment.json` container spec |
+| Base Container Image | `us-docker.pkg.dev/vertex-ai/prediction/adk-python:1.0` | Custom container base image for Agent Runtime |
+
+## 4. Technical Design
+
+### Persistence & Runtime Contracts (`platform_persistence.py`)
+1. **`SessionsService`:** Enforces non-empty `user_id` on `create_session()` (raising `ValueError` otherwise), appends chronological `SessionEvent`s (`user`, `tool`, `agent`), and returns ordered history via `list_events()`.
+2. **`MemoryBankService`:**
+   - `create_memory()` writes or increments `revision` without duplicating identical facts (`category="explicit_tool"` or `"generated_from_session"`).
+   - `retrieve_memories(user_id, query, mode)` supports `"all"` (simple retrieval) and `"similarity"` (ranked relevance).
+   - `generate_memories(sessions, session_id)` extracts durable user preferences from `SessionEvents`.
+3. **`SkillRegistryService`:** Registers `SkillPackage`s and matches them to user intent (`discover_skills`).
+4. **`AgentRuntimeService`:** Deploys `ADKAgentApp` with `ContainerSpec` + `ResourceAllocation` (`deploy_agent`), runs the full 6-step persistence loop (`query_agent`), and supports `list_agents`, `get_agent`, and `delete_agent`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Gemini Platform Data Persistence & Agent Runtime

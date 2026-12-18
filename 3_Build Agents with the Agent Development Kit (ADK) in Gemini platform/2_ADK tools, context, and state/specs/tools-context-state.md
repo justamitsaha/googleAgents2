@@ -18,7 +18,27 @@ flowchart LR
     AB_T -->|"None"| TOOL["Tool(args, ToolContext) -> state delta + artifacts"]
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Version / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for `ToolContext`, state deltas, and callback/plugin hooks |
+| `google-adk` (Concepts) | `2.16.0` (modeled offline in `adk_context_runtime.py`) | `ToolContext`, `BasePlugin`, 6 agent callbacks, prefixed state |
+| State Key Contract | `state_keys.py` | Shared constants for session, `user:`, `app:`, and `temp:` keys |
+
+## 4. Technical Design
+
+### Context, State & Interceptor Contracts (`adk_context_runtime.py` & `state_keys.py`)
+1. **`ToolContext` & `build_tool_schema(fn)`:**
+   - `build_tool_schema` inspects function signatures/docstrings while excluding `tool_context: ToolContext` from model-visible `parameters` and `required`.
+   - `ToolContext` exposes `state` (`ManagedStateView`), `actions` (`transfer_to_agent`, `escalate`, `skip_summarization`), artifacts (`save_artifact`, `load_artifact`), and auth (`request_credential`, `get_auth_response`).
+2. **`StateStore` & `render_instruction(template, state)`:**
+   - Routes deltas by prefix on `commit_invocation()`: unprefixed → session, `user:` → user, `app:` → app, and discards `temp:` when the invocation finishes.
+   - `render_instruction()` substitutes `{key}` (raises `KeyError` if absent) and `{key?}` (resolves to `""` if absent).
+3. **`GuardedAgent`, `BasePlugin` & `GuardedRunner`:**
+   - `GuardedAgent` provides the 6 before/after callbacks (`agent`, `model`, `tool`); returning non-`None` short-circuits the step.
+   - `BasePlugin` instances run *before* agent callbacks (skipping the agent callback on non-`None`) and persist instance state across all sessions.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: ADK Tools, ToolContext, State Scopes, Callbacks, and Plugins

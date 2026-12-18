@@ -1,6 +1,10 @@
 # Spec: Multi-Agent Session Architectures
 
-## Architecture
+## 1. Background
+- **Purpose**: Distinguish **session history** (unabridged transcript) from **LLM context** (filtered/labeled turn payload), and compare ADK's two multi-agent session architectures: **Approach 1 (Shared Unified History)** via `LlmAgent(sub_agents=[...], output_key=...)` vs. **Approach 2 (Separate Individual Histories)** via `Agent-as-a-Tool` and **Agent-to-Agent (A2A)** black-box endpoints.
+- **Why architecture choice matters**: Tightly coupled handoffs benefit from shared visibility and state keys, whereas decoupled specialists stay cleaner and more private when intermediate tool calls remain hidden inside private logs.
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart TB
@@ -19,7 +23,27 @@ flowchart TB
     end
 ```
 
-## Scenarios
+## 3. Pinned Versions
+| Component / Pattern | Spec / API | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for multi-agent session simulation |
+| Shared History API | `google.adk.agents.LlmAgent(sub_agents=[...], output_key=...)` | Appends intermediary events to root session; unique `output_key` per sibling |
+| Black-Box Patterns | `AgentAsTool`, `A2APeerEndpoint` | Private specialist session per invocation; final output only crosses boundary |
+
+## 4. Technical Design
+
+### Multi-Agent Session Contracts (`multi_agent_sessions.py`)
+1. **`Session`, `SessionEvent`, and `build_llm_context(...)`:**
+   - `Session` keeps the unabridged chronological transcript (`events`) and shared `state`.
+   - `build_llm_context()` projects filtered excerpts by `authors` with optional `[author]` speaker prefixes without mutating `session.events`.
+2. **Approach 1 (`LlmAgent.run_shared_delegation`):**
+   - Validates unique `output_key` across sibling `sub_agents` (raising `ValueError` on duplicates).
+   - Appends every intermediary `tool_call`, `tool_output`, `reasoning`, and `agent_response` to the shared root session and writes `session.state[sub.output_key]`.
+3. **Approach 2 (`AgentAsTool` & `A2APeerEndpoint`):**
+   - `AgentAsTool.invoke()` isolates specialist steps inside `self.private_session`, logging only `tool_call` + `tool_output` in `caller_session`.
+   - `A2APeerEndpoint.handle_message()` processes `A2AMessage` inside `self.private_session` and returns only `A2AResponse`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Multi-Agent Session History Architectures

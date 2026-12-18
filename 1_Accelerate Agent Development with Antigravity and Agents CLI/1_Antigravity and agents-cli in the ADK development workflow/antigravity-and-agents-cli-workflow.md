@@ -2,7 +2,7 @@
 
 ## Purpose of This Document
 
-Building production AI agents requires more than calling a language model in a loop. You need a repeatable way to design deterministic guardrails, keep AI coding assistants aligned with the latest framework APIs, and verify agent behavior before deploying to the cloud.
+Building production AI agents requires **more than calling a language model in a loop**. You need a repeatable way to design deterministic guardrails, keep AI coding assistants aligned with the latest framework APIs, and verify agent behavior before deploying to the cloud.
 
 **The purpose of this document** is to give you a clear, self-contained conceptual foundation for building **ADK 2.0** (Agent Development Kit) agents using **Antigravity** and **`agents-cli`**. Rather than listing isolated commands or jargon, it explains *why* each tool and practice exists, *how* they work together, and *how* those principles map directly to the working **Ambient Expense Approval Agent** inside this lesson folder.
 

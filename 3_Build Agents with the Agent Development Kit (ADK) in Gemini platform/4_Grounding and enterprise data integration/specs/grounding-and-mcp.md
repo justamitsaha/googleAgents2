@@ -18,7 +18,27 @@ flowchart LR
     MCP --> ANS
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Version / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Runtime for grounding router, schema validation, and MCP filtering |
+| `VertexAiSearchTool` | `GOOGLE_GENAI_USE_VERTEXAI=TRUE` | Vertex AI required; Google AI Studio is unsupported |
+| MCP Transports | `StdioConnectionParams` / `StreamableHTTPConnectionParams` | Local dev/container vs. remote prod HTTP MCP servers |
+
+## 4. Technical Design
+
+### Grounding & MCP Contracts (`grounding_and_mcp.py`)
+1. **`GoogleSearchTool` & `VertexAiSearchTool`:** Both return `GroundedResult(answers, grounding_metadata)`. `VertexAiSearchTool` raises `EnvironmentError` unless `GOOGLE_GENAI_USE_VERTEXAI == "TRUE"`.
+2. **`SchemaGroundedSqlTool` (2-Layer SQL Grounding):**
+   - Layer 1 (`retrieve_schema(table_name)`) retrieves approved column names.
+   - Layer 2 (`execute_sql(sql, filter_key, filter_val)`) rejects any unapproved/hallucinated column with `ValueError` before reading rows.
+3. **`VectorStoreTool`:** Dedicated per-store tool (`policy-corpus` vs. `product-catalog`) supporting hybrid query matching + keyword metadata filtering (`category_filter`, `sku_filter`).
+4. **`McpToolset` & `validate_sync_agent_definition`:**
+   - Restricts exposed MCP tools to `tool_filter` (raising `PermissionError` on filtered tools such as `delete_file`).
+   - `validate_sync_agent_definition` rejects async/coroutine agent factories with `TypeError` because Cloud Run, GKE, and Agent Runtime require synchronous `agent.py` definitions.
+5. **`KnowledgeRouterAgent`:** Routes by `query_type` and explicitly abstains (`grounded=False`) when no source returns a match instead of guessing from memory.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Grounded Retrieval, Schema Guardrails, and Least-Privilege MCP

@@ -1,26 +1,112 @@
 # Spec: User Simulator Runner & Non-Production Tool Safety
 
-## Architecture
+## 1. Background ("Why")
+
+Static single-turn evaluation cases cannot adequately test agents that must clarify ambiguous requests, ask follow-up questions, or execute multi-step diagnostics before reaching a resolution. A **User Simulator** converts a static case definition (`starting_prompt` + `conversation_plan`) into a live, multi-turn conversation so evaluators can inspect full per-turn traces and grade multi-turn behavior.
+
+Two structural risks make deterministic guardrails essential around the User Simulator loop:
+
+1. **Unbounded multi-turn loops:** Without an explicit invocation limit enforced outside the LLM, a stubborn `conversation_plan` or an agent that fails to resolve a request can loop indefinitely, wasting tokens and compute. Enforcing a deterministic `max_turns` cap (default `5`, configurable upward for deeper workflows) guarantees predictable termination.
+2. **Half-simulated side effects without a built-in sandbox:** Only the *user* side of the conversation is simulated; the evaluated side executes the **real registered agent version**, which invokes **real tools**. Because the Gemini platform provides **no automatic tool sandbox** during simulation runs, pointing an evaluated agent at production tool endpoints risks mutating live systems. A deterministic pre-execution guardrail (`require_non_prod_tools=True`) must block `"production"` backends before Turn 1 executes.
+
+---
+
+## 2. Visual Architecture
 
 ```mermaid
-sequenceDiagram
-    participant Config as SimulatorConfig (max_turns=5, model)
-    participant UserSim as User Simulator (Simulated User)
-    participant Agent as Registered Agent Version (REAL Execution)
-    participant Backend as Non-Prod / Eval-Safe Tool Backend
-    participant TraceStore as Session + Per-Turn Traces
-
-    Config->>UserSim: starting_prompt + conversation_plan
-    loop Up to max_turns or Resolved
-        UserSim->>Agent: Simulated User Message
-        Agent->>Backend: REAL Tool Execution (safe non-prod target)
-        Backend-->>Agent: Real Tool Result
-        Agent-->>UserSim: Agent Response
-        Agent->>TraceStore: Append Immutable Turn Trace
-    end
+flowchart TD
+    Start["Start: CaseSpec (starting_prompt, conversation_plan) + SimulatorConfig"] --> Guard{"require_non_prod_tools and backend.environment == 'production'?"}
+    Guard -- "Yes" --> Err["Raise RuntimeError: No built-in tool sandbox for production"]
+    Guard -- "No (staging_non_prod or guard disabled)" --> Init["Initialize turn_idx = 1, current_user_msg = starting_prompt"]
+    Init --> Invoke["LiveRegisteredAgent.invoke(turn_idx, current_user_msg)"]
+    Invoke --> ToolExec["Execute real tools on MutableToolBackend -> ToolExecutionRecord tuple"]
+    ToolExec --> Trace["Append immutable SimulatedTrace to traces"]
+    Trace --> Resolved{"resolved == True?"}
+    Resolved -- "Yes" --> DoneResolved["Return SimulatedSession (stop_reason='resolved')"]
+    Resolved -- "No" --> Budget{"turn_idx >= config.max_turns?"}
+    Budget -- "Yes" --> DoneMax["Return SimulatedSession (stop_reason='max_turns_reached')"]
+    Budget -- "No" --> NextUser["user_turn_fn(conversation_plan, reply, turn_idx + 1)"]
+    NextUser --> Inc["turn_idx += 1"]
+    Inc --> Invoke
 ```
 
-## Scenarios
+---
+
+## 3. Pinned Versions & Dependencies
+
+- **Python:** `>= 3.11` (verified locally on Python `3.15.3`)
+- **Offline Runtime & Tests (Standard Library Only):** `dataclasses`, `typing`, `json`, `unittest` (no external network calls or live API credentials required)
+- **Live Platform & ADK CLI Alignment (Reference Runtime):**
+  - `google-adk >= 2.0.0`
+  - `google-agents-cli >= 1.18.0` (`agents-cli eval dataset synthesize`, `agents-cli eval grade`)
+  - Default simulator model in `SimulatorConfig`: `"gemini-2.5-flash"` with `model_config=(("temperature", 0.2),)`
+
+---
+
+## 4. Technical Design
+
+### Data Contracts (`user_simulator_runner.py`)
+
+- **`SimulatorConfig` (frozen dataclass):**
+  - `max_turns: int = 5` — maximum agent invocations per simulated session. `__post_init__` raises `ValueError("max_turns must be positive.")` if `max_turns <= 0`.
+  - `model: str = "gemini-2.5-flash"` — simulator model identifier generating simulated user replies.
+  - `model_config: tuple[tuple[str, object], ...] = (("temperature", 0.2),)` — immutable inference settings for the simulator model.
+- **`CaseSpec` (frozen dataclass):**
+  - `case_id: str`
+  - `starting_prompt: str` — exact user message sent on Turn 1.
+  - `conversation_plan: str` — hidden behavioral guidance driving subsequent simulated user turns.
+- **`ToolExecutionRecord` (frozen dataclass):**
+  - `tool_name: str`
+  - `target_env: str`
+  - `arguments: tuple[tuple[str, str], ...]` — sorted `(key, value)` pairs captured from actual tool execution.
+- **`SimulatedTrace` (frozen dataclass):**
+  - `turn_number: int` (1-indexed)
+  - `user_message: str`
+  - `tool_calls: tuple[ToolExecutionRecord, ...]`
+  - `agent_response: str`
+- **`SimulatedSession` (frozen dataclass):**
+  - `session_id: str` — deterministic `f"sim_{case.case_id}"`
+  - `case_id: str`
+  - `traces: tuple[SimulatedTrace, ...]`
+  - `stop_reason: Literal["resolved", "max_turns_reached"]`
+  - `simulator_model: str`
+
+### Execution & Safety Components (`user_simulator_runner.py`)
+
+- **`MutableToolBackend` (dataclass):**
+  - `environment: Literal["production", "staging_non_prod"]`
+  - `executed_mutations: list[dict[str, object]]` (default empty list)
+  - `execute(tool_name: str, arguments: dict[str, str]) -> ToolExecutionRecord`: appends `{"tool": tool_name, "env": self.environment, "args": dict(arguments)}` to `executed_mutations` and returns an immutable `ToolExecutionRecord` with `tuple(sorted(arguments.items()))`.
+- **`LiveRegisteredAgent` (dataclass):**
+  - `version_id: str`
+  - `backend: MutableToolBackend`
+  - `force_never_resolve: bool = False`
+  - `turns_before_resolve: int = 1`
+  - `invoke(turn_number: int, user_message: str) -> tuple[str, tuple[ToolExecutionRecord, ...], bool]`:
+    1. If `force_never_resolve` is `True`, returns a non-resolving diagnostic prompt with empty tool calls and `resolved=False`.
+    2. If `"which"` is in `user_message.lower()`, or (`"down"` is present without `"vm"` or `"sql"`), returns a product disambiguation question (`"Which Google Cloud product is impacted (Compute VM or Cloud SQL)?"`) with `()` and `resolved=False`.
+    3. If `turn_number < self.turns_before_resolve`, executes `check_metric` (`{"step": str(turn_number)}`) on `self.backend` and returns `resolved=False`.
+    4. If `"escalat"` or `"urgent"` is in `user_message.lower()`, executes `escalate_ticket` (`{"priority": "high"}`) and returns `resolved=True`.
+    5. If `"vm"`, `"sql"`, or `"resolved"` is in `user_message.lower()`, executes `lookup_resource` (`{"type": "compute_vm"}` if `"vm"` else `"cloud_sql"`) and returns `resolved=True`.
+    6. Otherwise returns `"Diagnostic step {turn_number} complete."` with `()` and `resolved=False`.
+- **`default_user_simulator_turn(conversation_plan: str, agent_reply: str, turn_number: int) -> str`:**
+  - Deterministic offline stand-in for the User Simulator LLM that generates the next user message from `conversation_plan`, `agent_reply`, and `turn_number`.
+- **`UserSimulatorRunner`:**
+  - `__init__(self, config: SimulatorConfig | None = None, *, user_turn_fn: Callable[[str, str, int], str] = default_user_simulator_turn) -> None`
+  - `run_case(self, *, case: CaseSpec, agent: LiveRegisteredAgent, require_non_prod_tools: bool = True) -> SimulatedSession`:
+    - **Safety Pre-Check Invariant:** If `require_non_prod_tools` is `True` and `agent.backend.environment == "production"`, raises `RuntimeError` before invoking the agent or mutating backend state.
+    - **Turn Loop Invariant:** Iterates `turn_idx` from `1` through `self.config.max_turns` inclusive; sends `case.starting_prompt` on Turn 1; records one `SimulatedTrace` per turn; exits immediately with `stop_reason="resolved"` when `resolved` is `True`, or terminates cleanly after `max_turns` invocations with `stop_reason="max_turns_reached"`.
+
+### Walkthrough Demo (`user_simulator_demo.py`)
+
+- `run_demo() -> dict[str, object]` demonstrates:
+  1. `prod_guard_triggered`: verifying `RuntimeError` blocks a `"production"` backend when `require_non_prod_tools=True`.
+  2. `resolved_session`: 2-turn disambiguation (`turns=2`, `stop_reason="resolved"`) mutating `staging_non_prod` via `lookup_resource`.
+  3. `bounded_session`: `force_never_resolve=True` halting at `turns=5` with `stop_reason="max_turns_reached"`.
+
+---
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Multi-Turn User Simulator Execution and Tool Side-Effect Protection

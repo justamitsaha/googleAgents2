@@ -15,7 +15,25 @@ flowchart TD
     P4SA -->|"No"| ERR["Runtime read fails with 'not found'"]
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Config | Version / Value | Notes |
+|---|---|---|
+| Python | `>=3.11` | Runtime for offline agent registry simulation and SDK usage |
+| `base_agent` | `antigravity-preview-05-2026` | Foundation agent used in `configs/cymbal-agent-*.json` |
+| Default Mount Path | `/.agent/data` | Standard container mount target for `gcs` data sources |
+
+## 4. Technical Design
+
+### Agent Resource & Environment Schema
+- **`AgentResource` (`agent_registry.py`):** Immutable `id`, plus mutable `base_agent`, `description`, `system_instruction`, `tools`, and `base_environment`.
+- **`BaseEnvironment`:** `type: "remote"` (lazy container provisioning on first interaction), `sources` (restricted by `VALID_SOURCE_TYPES = {"gcs", "skill"}`), and `network.allowlist` (`{"domain": "*"}` in [`configs/cymbal-agent-dev.json`](../configs/cymbal-agent-dev.json) vs. `{"domain": "inventory.cymbal.internal"}` in [`configs/cymbal-agent-prod.json`](../configs/cymbal-agent-prod.json)).
+
+### Platform & P4SA Contracts (`agent_registry.py`)
+1. **`create_rest` / `poll_operation` / `create_sdk`:** REST returns `RestOperation(done=False)` until polled to completion; callers inspect `op.error` even when `done=True`. `create_sdk` polls automatically and raises `RuntimeError` if `op.error` is set.
+2. **CRUD & Immutability (`get`, `list`, `update`, `delete`):** `update()` mutates `base_agent`, `description`, `system_instruction`, `tools`, and `base_environment`, raising `ValueError` if `id` is changed.
+3. **Lazy Sandbox & P4SA (`start_interaction`, `LazySandbox`, `P4SABucketStore`):** `create_*` leaves `is_sandbox_provisioned() == False`; the first `start_interaction()` provisions `LazySandbox`. Reading a mounted GCS path delegates to `P4SABucketStore.read_as_p4sa()`, which raises `FileNotFoundError("not found: ...")` when P4SA lacks bucket read permission.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Defining an Agent & Mounting Data

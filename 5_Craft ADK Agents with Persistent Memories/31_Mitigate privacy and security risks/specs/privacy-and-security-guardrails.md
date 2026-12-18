@@ -1,6 +1,15 @@
 # Spec: Privacy, Security & IAM Condition Guardrails
 
-## Architecture
+## 1. Background ("Why")
+
+Persisting conversational memories introduces serious security and compliance liabilities if left unguarded: project-wide IAM roles allow cross-user reads, raw transcripts leak emails/SSNs/cards into long-term stores, malicious prompts plant persistent poisoning instructions, and shared procedural playbooks accidentally expose customer identities.
+
+This specification pairs platform CEL IAM Conditions with deterministic runtime sanitizers:
+- **Per-user IAM Conditions (`aiplatform.googleapis.com/sessionUserId` & `memoryScope`):** Narrows project-level roles (`roles/aiplatform.sessionViewer`) to the authenticated user (`PermissionError` on mismatch).
+- **Pre-persistence write pipeline (`ModelArmorSanitizer` -> `PiiRedactor` -> `UserPrivacySettings`):** Blocks injection payloads (`SecurityPolicyError`) before touching storage, strips PII prior to saving, and honors user opt-out / full `delete_user_archive()` wipes.
+- **Anonymized procedural promotion (`SharedMemoryAnonymizer`):** Scrubs explicit user names, emails, and `user_*`/`tenant_*` identifiers before writing shared cross-user playbooks.
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart TB
@@ -18,7 +27,28 @@ flowchart TB
     DeleteReq[User Delete Archive] --> Wipe[Purge Sessions + Personal Memories]
 ```
 
-## Scenarios
+## 3. Pinned Versions & Dependencies
+
+- **Runtime:** Python `>=3.11` (standard library `ast`, `dataclasses`, `json`, `re`, `unittest`)
+- **IAM Policy Asset:** `configs/iam_conditions.json` (`gcloud projects add-iam-policy-binding ... --condition=...`)
+- **CEL Attributes:** `aiplatform.googleapis.com/sessionUserId` and `aiplatform.googleapis.com/memoryScope`
+
+## 4. Technical Design
+
+| Component | Role | Contract / Guarantees |
+| :--- | :--- | :--- |
+| `IamConditionEvaluator` | CEL IAM Condition parser/enforcer | Evaluates `sessionUserId` and `memoryScope` CEL expressions from `configs/iam_conditions.json`; raises `PermissionError` on mismatch |
+| `ModelArmorSanitizer` | Prompt-injection / poisoning gate | Rejects instruction-override/exfiltration patterns with `SecurityPolicyError` prior to persistence |
+| `PiiRedactor` | Sensitive attribute stripper | Replaces emails, SSNs (`XXX-XX-XXXX`), phone numbers, and 16-digit cards with `[REDACTED_*]` tokens |
+| `SharedMemoryAnonymizer` | Cross-user playbook scrubber | Applies `PiiRedactor` + replaces known names (`[USER]`) and `user*`/`tenant*` IDs (`[USER_ID]`) |
+| `SecureMemoryPlatform` | End-to-end privacy facade | Ties IAM checks, `set_opt_out()`, `record_turn_and_generate_memory()`, `promote_shared_procedural_memory()`, and `delete_user_archive()` together |
+
+**Security & Privacy Invariants:**
+1. `ModelArmorSanitizer.validate()` always executes before any session or memory write; blocked inputs leave storage unmodified.
+2. When `opt_out_memory_generation=True`, turns do not persist to `_personal_memories`.
+3. `delete_user_archive(user_id)` removes both `_sessions[user_id]` and `_personal_memories[user_id]`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Memory Privacy, Poisoning Defense, Anonymization, and IAM Conditions

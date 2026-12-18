@@ -58,7 +58,7 @@ class FixedMetaRubric:
             failures.append("non_standard_scale")
         if len(rubric.criteria) < 2:
             failures.append("too_narrow_criteria_count")
-        elif len(rubric.criteria) > 6:
+        elif len(rubric.criteria) > 5:
             failures.append("too_broad_criteria_count")
 
         prompt_lower = rubric.prompt.lower()

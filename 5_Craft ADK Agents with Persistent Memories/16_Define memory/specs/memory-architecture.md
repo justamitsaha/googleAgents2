@@ -1,6 +1,15 @@
 # Spec: Collaborative Memory Stack & ADK `MemoryService` Backends
 
-## Architecture
+## 1. Background ("Why")
+
+Session logs preserve every conversational turn verbatim, which causes prompt bloat, rising token latency, and forgotten user context as soon as a session closes or overflows. Conversely, static RAG databases know company policies but remain blind to individual users.
+
+ADK defines persistent **Memory** to bridge this gap with three architectural guardrails:
+- **Active consolidation over raw hoarding:** A memory manager (`VertexAiMemoryBankService`) extracts and updates single canonical facts (`pref:airplane_seat`) plus procedural strategies (`procedural:<tool>`) instead of duplicating contradictory chat turns.
+- **Framework-agnostic serialization:** Returning plain `dict` / `str` payloads (`MemoryHit.to_framework_agnostic_dict()`) lets multiple runtimes (ADK, LangGraph) share one user memory store without vendor lock-in.
+- **User expertise (`Memory`) + Fact expertise (`RAG`):** Keeping dynamic user memories separate from static `ExternalKnowledgeBase` policies enables deterministic prompt assembly while ensuring cross-user analytics strip all `user_id` identifiers.
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart LR
@@ -19,7 +28,30 @@ flowchart LR
     MM -.-> Backends
 ```
 
-## Scenarios
+## 3. Pinned Versions & Dependencies
+
+- **Runtime:** Python `>=3.11` (standard library `math`, `re`, `collections.Counter`, `dataclasses`, `json`, `unittest`)
+- **ADK Memory Interface:** `MemoryService` (`add_session_to_memory`, `search_memory`) modeling `InMemoryMemoryService`, `VertexAiMemoryBankService`, and `VertexAiRagMemoryService`
+- **Portable Record Contract:** `{"content": str, "kind": str, "topic": str, "score": float}` (`MemoryHit.to_framework_agnostic_dict()`)
+
+## 4. Technical Design
+
+| Component | Responsibility | Behavioral Contract |
+| :--- | :--- | :--- |
+| `MemoryService` (ABC) | Unified ingestion & retrieval API | `add_session_to_memory(session) -> int`, `search_memory(app_name, user_id, query, top_k=5)` |
+| `InMemoryMemoryService` | Prototyping RAM store | Stores raw `"author: content"` lines (`kind="raw_turn"`); literal token overlap search |
+| `VertexAiMemoryBankService` | Active fact & procedural manager | Consolidates keyed facts (`user_fact`) and succeeded tools (`procedural_playbook`); semantic search; `raw_vs_compacted_footprint()`; `aggregate_anonymized_insights()` |
+| `VertexAiRagMemoryService` | Transcript corpus index | Requires non-empty `project_id` & `knowledge_corpus_id` (else `ValueError`); cosine vector search over `rag_transcript` |
+| `ExternalKnowledgeBase` | Static business domain RAG (Layer 7) | `retrieve_facts(query, top_k=2)` returns matching FAQ strings |
+| `LangGraphAdapter` | Cross-framework consumer | Reads plain portable dicts from any `MemoryService` |
+| `build_agent_turn_context()` | Dual-context assembler | Combines `user_memories` + `rag_facts` for an agent turn |
+
+**Core Invariants:**
+1. Updating an existing preference key (e.g., `window` -> `aisle` under `pref:airplane_seat`) replaces the consolidated record rather than accumulating duplicates.
+2. `aggregate_anonymized_insights(app_name)` aggregates counts purely by `topic`, never returning any `user_id`.
+3. `VertexAiRagMemoryService` raises `ValueError` if `project_id` or `knowledge_corpus_id` is empty.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Collaborative Memory Stack and ADK MemoryService Backends

@@ -15,7 +15,26 @@ flowchart TD
     RUN --> AUDIT["Persist usage telemetry + parsed tool-observation steps"]
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Limit | Value / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for containment, PATCH, and audit simulation |
+| `MAX_AGENT_ID_LENGTH` | `63` | Lowercase alphanumeric + `-` starting with `[a-z]` |
+| `MAX_LIST_PAGE_SIZE` | `100` | Maximum page size on `list_agents()` |
+| Hardening Endpoint | REST `PATCH .../agents/<id>?update_mask=base_environment` | Updates are REST-only and replace `base_environment` |
+
+## 4. Technical Design
+
+### Containment & Operations Contracts (`hardening_and_ops.py`)
+1. **`SourceScopedReader`:** Generates per-source downscoped tokens (`downscoped-token:<source_uri>`) exclusively for mounted `gcs` sources; reading any unmounted bucket raises `ContainmentError`.
+2. **`HardenedAgentService`:**
+   - Enforces `MAX_AGENT_ID_LENGTH = 63`, `^[a-z][a-z0-9-]*$`, and `1 <= page_size <= 100`, raising `InvalidArgumentError` on violations.
+   - `patch_base_environment(agent_id, update_mask, patch_body)` requires `update_mask == "base_environment"` and replaces the stored `base_environment` (omitting `sources` wipes existing mounts).
+   - When `allow_specific_domains=False` (current-release mode), any allowlist entry other than `{"domain": "*"}` raises `InvalidArgumentError` (`INVALID_ARGUMENT`).
+3. **`OperationHandle.result()`:** Raises `OperationFailedError` if `done=True` with an error instead of returning a half-formed agent.
+4. **`build_audit_record(run_id, steps, usage, latency_ms)`:** Extracts `function_result` tool observations, reverse-scans `model_output` for `final_answer`, and stores `usage` + `latency_ms` in `AuditRecord`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Securing and Hardening Agents for Production

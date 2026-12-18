@@ -25,7 +25,27 @@ sequenceDiagram
     Orch-->>Dev: Ephemeral InteractionResponse
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Dependency | Version / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for local simulation and Managed Agents SDK |
+| Base Agent Model | `gemini-2.5-pro` | Default `base_agent` used by `cymbal-merch-analyst` |
+| API Surface | Managed Agents API (`client.agents` + `client.interactions`) | Control Plane CRUD/LROs + Data Plane execution |
+
+## 4. Technical Design
+
+### Control Plane & Data Plane Contracts (`managed_agents_runtime.py`)
+1. **`AgentsControlPlane` (`client.agents`):**
+   - `create(id, base_agent, system_instruction, tools, environment, polls_until_done)` returns a `LongRunningOperation` (`done=False` while pending) rather than exposing the agent immediately.
+   - `poll_operation(operation_id)` advances the LRO until `done=True` and persists `AgentDefinition`.
+   - `get`, `update`, and `delete` manage persisted agent configurations until explicit deletion.
+2. **`InteractionsDataPlane` (`client.interactions`):**
+   - `create(agent, input, max_steps=8)` loads the stored `AgentDefinition`, provisions an `EphemeralSandbox` initialized from `EnvironmentBounds` (`mounted_files`, `network_allowlist`), and runs the reason-act loop until `"final"` or `max_steps_reached`.
+   - Rejects undeclared tools with `PermissionError` and dispatches `"built_in"` tools (with sandbox injection), `"mcp"` tools, and `"local"` Python tools.
+3. **Cymbal Reference Wiring (`cymbal_managed_agent.py`):**
+   - `create_cymbal_client()` creates `"cymbal-merch-analyst"` via LRO polling with one tool of each kind (`read_mounted_file`, `inventory_mcp`, `classify_decline`) and mounted Q3 sales data.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Managed Agents Control Plane & Data Plane

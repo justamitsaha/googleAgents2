@@ -13,7 +13,27 @@ flowchart LR
     DEF --> SK["Mount /.agent/skills <- Regional Skill Registry (skill_versions pinned in prod)"]
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Version / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Runtime for tool validation, skill packaging, and offline tests |
+| Skill Format | `SKILL.md` root + optional `scripts/`, `references/`, `assets/` | Anchored directory packaged via base64 JSON bundle |
+| Default Skill Mount | `/.agent/skills` | Target path inside managed sandbox (`base_environment.sources`) |
+
+## 4. Technical Design
+
+### Tool Validation & Dispatch (`capabilities_registry.py`)
+1. **`validate_tools_config(tools)`:**
+   - Allows `ALWAYS_ON_TOOLS = ("code_execution", "filesystem")`, `OPT_IN_BUILTIN_TOOLS = ("google_search", "web_fetch")`, `"mcp_server"`, and `"local_function"`.
+   - Rejects any `"mcp_server"` entry containing keys from `FORBIDDEN_DURABLE_MCP_KEYS = {"token", "auth_token", "headers", "authorization", "api_key"}` so expiring secrets are supplied only at interaction runtime.
+2. **`run_opt_in_search(query, enabled_tools)`:** Requires `"google_search"` in `tools` (raising `PermissionError` otherwise) and returns source provenance in a separate `"annotations"` list.
+3. **`run_local_function_turn(tool_call_request, local_registry)`:** Executes registered host-process functions and returns `{"tool_response": {"name", "result"}}` for the next turn.
+
+### Regional Skill Registry (`package_skill_dir` & `RegionalSkillRegistry`)
+1. **`package_skill_dir(skill_dir)`:** Requires `SKILL.md` at root, reads files recursively, extracts `description`, and base64-encodes the bundle into `SkillPackage`.
+2. **`RegionalSkillRegistry(project, region)`:** Rejects `"global"` (skills are regional even though agents/interactions are global), publishes new immutable versions (`v1`, `v2`, ...) via LRO (`create_skill` / `poll_operation`), supports `list_skills()` + ranked `search(query)`, and resolves either pinned `.../skill_versions/vN` paths (prod) or unpinned `.../skills/<name>` paths (dev latest) into `/.agent/skills/<skill_name>/...`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Extending Agent Capabilities with Tools & Skills

@@ -17,7 +17,24 @@ flowchart TB
     end
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Version / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime (`dataclasses`, `Literal`) for state and blueprint simulation |
+| `base_agent` | `antigravity-preview-05-2026` | Shared foundation model across all 5 blueprint variants |
+| Continuity Handles | `previous_interaction_id` + `environment` | Independent handles for conversation history vs. sandbox workspace |
+
+## 4. Technical Design
+
+### Nested State Scopes (`state_and_blueprints.py`)
+1. **`EnvironmentWorkspace` (Outer Scope):** Keyed by `env_id`; persists files across multiple interactions whenever `environment=env_id` is passed. Omitting `environment` allocates a new empty sandbox and increments `provision_count`.
+2. **`StatefulDataPlane.create(...)` (Middle Interaction Scope):** Loads prior conversation history when `previous_interaction_id` is provided, runs up to `max_iterations`, and returns `InteractionOutput(id, environment, dialogue_history, answer, iteration_traces)`.
+3. **`IterationState` (Inner Scope):** Instantiated fresh on every reason-act loop step so `transient_scratch` resets per iteration while `EnvironmentWorkspace` files persist.
+
+### Blueprint Composition (`AgentBlueprintFactory`)
+- Holds `base_agent`, `description`, and `system_instruction` constant while varying only `sources` and `tools` across five variants: `"data_grounded"`, `"single_skill"`, `"mcp_integrated"`, `"skill_library"`, and `"composite"`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Multi-Turn State & Reusable Agent Blueprints

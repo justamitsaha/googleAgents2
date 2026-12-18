@@ -19,7 +19,29 @@ sequenceDiagram
     App->>SBX: delete(name=sandbox_resource_name)
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Library | Pinned Version / Config | Notes |
+|---|---|---|
+| Python | `>=3.11` | SDK facade & stateful sandbox runtime |
+| `MAX_TTL_DAYS` | `14` | Reset on every `execute_code` call |
+| Machine Configs | `MACHINE_CONFIG_DEFAULT_VCPU2_RAM1_5GIB` / `MACHINE_CONFIG_VCPU4_RAM4GIB` | `2 vCPU / 1.5 GB` default vs. `4 vCPU / 4 GB` large |
+| Pre-installed Sandbox Libs | NumPy `2.1.3`, Pandas `2.2.3`, SciPy `1.15.2`, scikit-learn `1.6.1`, XGBoost `3.2.0`, Matplotlib `3.10.1`, Plotly `6.1.2`, Seaborn `0.13.2`, `openpyxl`, `PyPDF2` | Fixed 125+ package set (no `pip install`) |
+
+## 4. Technical Design
+
+### SDK Operations & Output Parsing (`gemini_sandbox_sdk.py`)
+1. **`AgentEnginesNamespace` (`client.agent_engines`):**
+   - `create()` provisions the parent Agent Engine resource (`api_resource.name`).
+   - `delete(name, force=False)` rejects deletion with `RuntimeError` while sandboxes remain unless `force=True` cascade-deletes all owned sandboxes.
+2. **`SandboxesNamespace` (`client.agent_engines.sandboxes`):**
+   - `create(name, config, spec)` validates `VALID_LANGUAGES` and `VALID_MACHINE_CONFIGS`, returning `SandboxOperation` (`.response.name`).
+   - `execute_code(name, input_data)` refreshes the 14-day TTL, stages `input_data["files"]` (`bytes`) into the working directory, executes code against the sandbox's persistent `namespace` + filesystem, and returns `ExecuteCodeResponse(outputs=[Chunk(...)])`.
+   - `get`, `list`, and `delete` provide resource inspection and immediate cleanup.
+3. **`parse_sandbox_outputs(outputs)`:**
+   - Decodes `mime_type == "application/json"` (`metadata is None`) chunks into `stdout` (`msg_out`) and `stderr` (`msg_err`).
+   - Extracts generated artifact chunks via `metadata.attributes["file_name"]` (UTF-8 decoding if `bytes`) paired with raw file bytes.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Stateful Sandboxes and Gemini SDK Operations

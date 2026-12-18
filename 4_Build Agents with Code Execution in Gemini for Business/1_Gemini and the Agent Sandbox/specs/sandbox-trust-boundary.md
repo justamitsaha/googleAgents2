@@ -19,7 +19,25 @@ flowchart LR
     SBX1 -.->|"Blocked: No host env, no network, no pip install, no cross-sandbox read"| SEC
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Value / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for sandbox trust-boundary simulation |
+| `MAX_SANDBOX_TTL_DAYS` | `14` | Maximum retention before `AgentEngine.cleanup_expired()` removes sandboxes |
+| `VALID_SANDBOX_MODES` | `("code_execution", "computer_use")` | Python/JS interpreter vs. browser automation |
+| Sandbox Libraries | `125+` fixed pre-installed packages (`math`, `statistics`, `json`, `csv` offline) | `pip install` / `npm install` blocked inside sandbox |
+
+## 4. Technical Design
+
+### Trust Boundary Contracts (`sandbox_architecture.py`)
+1. **`AgentEngine`:** Top-level container resource owning provisioned sandboxes (`provision_sandbox(mode, owner_id, now)`), isolating filesystems per `sandbox_id`, and removing expired sandboxes past `MAX_SANDBOX_TTL_DAYS = 14` (`cleanup_expired()`).
+2. **`AgentSandbox`:**
+   - Rejects modes outside `VALID_SANDBOX_MODES` with `ValueError`.
+   - Provides an isolated per-sandbox virtual filesystem (`write_file`, `read_file`, `list_files`, `open()`).
+   - `execute_python(code)` blocks `pip install` / `npm install` and non-allowlisted imports (`os`, `socket`, `urllib`, etc.) with `SandboxSecurityError`, permitting only safe builtins and pre-installed `_ALLOWED_SANDBOX_MODULES`.
+3. **`TrustedAgentRuntime`:** Holds host secrets (`runtime_secrets`), `memory_bank`, and `sessions`, forwarding untrusted code into an isolated sandbox without exposing secrets.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Agent Engine Ownership and Sandbox Isolation

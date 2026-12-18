@@ -1,6 +1,10 @@
 # Spec: ADK `Session` Object & `InMemorySessionService`
 
-## Architecture
+## 1. Background
+- **Purpose**: Inspect every field of `google.adk.sessions.Session` (`id`, `app_name`/`appName`, `user_id`/`userId`, `events`, `state`, `last_update_time`) and model the async lifecycle of `InMemorySessionService` (`create_session`, `get_session`, `list_sessions`, `append_event`, `delete_session`) keyed by `(app_name, user_id, session_id)`.
+- **Why composite keying matters**: Partitioning sessions by `(app_name, user_id, session_id)` lets multiple applications and users share a `SessionService` instance safely without thread-ID collisions.
+
+## 2. Visual Architecture
 
 ```mermaid
 classDiagram
@@ -30,7 +34,24 @@ classDiagram
     Session "1" *-- "*" Event : chronological events
 ```
 
-## Scenarios
+## 3. Pinned Versions
+| Component / API | Version / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Async lifecycle (`await create_session` / `get_session` / `delete_session`) |
+| ADK Session API | `google.adk.sessions.Session`, `InMemorySessionService` | Modeled offline in `session_object.py` |
+| API Field Aliases | `app_name` (`appName`), `user_id` (`userId`) | REST/JSON representations use camelCase |
+
+## 4. Technical Design
+
+### Session Object & Service Contracts (`session_object.py`)
+1. **`Session` & `Event`:**
+   - `Session` exposes `id`, `app_name`, `user_id`, `state` (defaults `{}`), `events` (defaults `[]`), and float Unix timestamp `last_update_time`.
+   - `Event` records `author`, `event_type`, `content`, optional `state_delta`, and `timestamp`.
+2. **`InMemorySessionService`:**
+   - Stores sessions keyed by `(app_name, user_id, session_id)`, rejecting empty `app_name`/`user_id` or duplicate keys with `ValueError`.
+   - `get_session()` returns `Session | None`; `list_sessions()` filters strictly by `(app_name, user_id)`; `append_event()` appends the event, merges `state_delta`, and advances `last_update_time`; `delete_session()` raises `KeyError` on missing sessions.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: ADK Session Object Properties & Lifecycle

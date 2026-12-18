@@ -14,7 +14,27 @@ flowchart LR
     GEM --> SHARE["Share via Email / Group / WIF Pool / All Users"]
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Version / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for deployment & registration simulation |
+| `google-agents-cli` | `1.18.0` | CI/CD + Terraform scaffolding & `agents-cli deploy` pipeline |
+| Agent Runtime Resource | `projects/<project>/locations/<region>/reasoningEngines/<id>` | Single unit hosting `root_agent` + `sub_agents` |
+| Gemini Registration API | Discovery Engine (`adkAgentDefinition.provisionedReasoningEngine`) | See `configs/deploy_payload_example.json` |
+
+## 4. Technical Design
+
+### Deployment & Registration Contracts (`deploy_pipeline.py`)
+1. **`AgentTree` & `AgentRuntimeDeployer`:**
+   - Wraps `root_agent` plus all `sub_agents` into a single `ReasoningEngineResource`.
+   - Validates `source_kind` in `VALID_SOURCE_KINDS = {"in_memory", "local_source", "container_image", "git_repo"}` and scaling bounds (`min_instances >= 0`, `max_instances >= 1`, `min_instances <= max_instances`).
+2. **`is_region_compatible(app_location, agent_region)`:**
+   - `"global"` apps accept any region; `"us"` apps require `us-*` regions.
+3. **`GeminiRegistrationService`:**
+   - Requires Gemini Admin permission, Discovery Engine API enabled, non-empty routing `description`, region compatibility, and `roles/discoveryengine.serviceAgent` on the hosting project whenever `agent_project != app_project`.
+   - `share()` binds registered agents to `"user_email"`, `"group_email"`, `"workforce_identity"`, or `"all_users"`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Deploying ADK Agents to Agent Runtime and Gemini

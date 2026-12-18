@@ -8,74 +8,84 @@ Tracks the conversion of each lesson from legacy `docs/01..03.md` summaries into
 - [x] `3_The local ADK development loop` → [`local-adk-development-loop.md`](1_Accelerate%20Agent%20Development%20with%20Antigravity%20and%20Agents%20CLI/3_The%20local%20ADK%20development%20loop/local-adk-development-loop.md)
 
 ### 2_Build with the Managed Agents API on Gemini Platform
-- [ ] `1_The need for an agent in a sandbox`
-- [ ] `2_Interaction with the agent in a sandbox`
-- [ ] `3_Defining the agent`
-- [ ] `4_Extending agent capabilities`
-- [ ] `5_Execute the agent and handle results`
-- [ ] `6_State across turns and blueprints`
-- [ ] `7_Secure and harden for production`
-- [ ] `Run and operate the agent - Module overview`
+- [x] `1_The need for an agent in a sandbox` → [`the-need-for-an-agent-in-a-sandbox.md`](2_Build%20with%20the%20Managed%20Agents%20API%20on%20Gemini%20Platform/1_The%20need%20for%20an%20agent%20in%20a%20sandbox/the-need-for-an-agent-in-a-sandbox.md)
+- [x] `2_Interaction with the agent in a sandbox` → [`interaction-with-agent-in-sandbox.md`](2_Build%20with%20the%20Managed%20Agents%20API%20on%20Gemini%20Platform/2_Interaction%20with%20the%20agent%20in%20a%20sandbox/interaction-with-agent-in-sandbox.md)
+- [x] `3_Defining the agent` → [`defining-the-agent.md`](2_Build%20with%20the%20Managed%20Agents%20API%20on%20Gemini%20Platform/3_Defining%20the%20agent/defining-the-agent.md)
+- [x] `4_Extending agent capabilities` → [`extending-agent-capabilities.md`](2_Build%20with%20the%20Managed%20Agents%20API%20on%20Gemini%20Platform/4_Extending%20agent%20capabilities/extending-agent-capabilities.md)
+- [x] `5_Execute the agent and handle results` → [`execute-agent-and-handle-results.md`](2_Build%20with%20the%20Managed%20Agents%20API%20on%20Gemini%20Platform/5_Execute%20the%20agent%20and%20handle%20results/execute-agent-and-handle-results.md)
+- [x] `6_State across turns and blueprints` → [`state-across-turns-and-blueprints.md`](2_Build%20with%20the%20Managed%20Agents%20API%20on%20Gemini%20Platform/6_State%20across%20turns%20and%20blueprints/state-across-turns-and-blueprints.md)
+- [x] `7_Secure and harden for production` → [`secure-and-harden-for-production.md`](2_Build%20with%20the%20Managed%20Agents%20API%20on%20Gemini%20Platform/7_Secure%20and%20harden%20for%20production/secure-and-harden-for-production.md)
+- [x] `Run and operate the agent - Module overview` → [`run-and-operate-module-overview.md`](2_Build%20with%20the%20Managed%20Agents%20API%20on%20Gemini%20Platform/Run%20and%20operate%20the%20agent%20-%20Module%20overview/run-and-operate-module-overview.md)
 
 ### 3_Build Agents with the Agent Development Kit (ADK) in Gemini platform
-- [ ] `1_Agents, tools, and runners - The ADK model`
-- [ ] `2_ADK tools, context, and state`
-- [ ] `3_Multi-agent orchestration - Template workflows and ADK 2.0`
-- [ ] `4_Grounding and enterprise data integration`
-- [ ] `5_Deploying agents to Gemini`
+- [x] `1_Agents, tools, and runners - The ADK model` → [`agents-tools-and-runners-adk-model.md`](3_Build%20Agents%20with%20the%20Agent%20Development%20Kit%20(ADK)%20in%20Gemini%20platform/1_Agents%2C%20tools%2C%20and%20runners%20-%20The%20ADK%20model/agents-tools-and-runners-adk-model.md)
+- [x] `2_ADK tools, context, and state` → [`adk-tools-context-and-state.md`](3_Build%20Agents%20with%20the%20Agent%20Development%20Kit%20(ADK)%20in%20Gemini%20platform/2_ADK%20tools%2C%20context%2C%20and%20state/adk-tools-context-and-state.md)
+- [x] `3_Multi-agent orchestration - Template workflows and ADK 2.0` → [`multi-agent-orchestration-and-adk2.md`](3_Build%20Agents%20with%20the%20Agent%20Development%20Kit%20(ADK)%20in%20Gemini%20platform/3_Multi-agent%20orchestration%20-%20Template%20workflows%20and%20ADK%202.0/multi-agent-orchestration-and-adk2.md)
+- [x] `4_Grounding and enterprise data integration` → [`grounding-and-enterprise-data.md`](3_Build%20Agents%20with%20the%20Agent%20Development%20Kit%20(ADK)%20in%20Gemini%20platform/4_Grounding%20and%20enterprise%20data%20integration/grounding-and-enterprise-data.md)
+- [x] `5_Deploying agents to Gemini` → [`deploying-agents-to-gemini.md`](3_Build%20Agents%20with%20the%20Agent%20Development%20Kit%20(ADK)%20in%20Gemini%20platform/5_Deploying%20agents%20to%20Gemini/deploying-agents-to-gemini.md)
 
 ### 4_Build Agents with Code Execution in Gemini for Business
-- [ ] `1_Gemini and the Agent Sandbox`
-- [ ] `2_Code Execution - Sandboxes and the Gemini SDK`
-- [ ] `3_Integrate Code Execution into Agent Workflows`
+- [x] `1_Gemini and the Agent Sandbox` → [`gemini-and-the-agent-sandbox.md`](4_Build%20Agents%20with%20Code%20Execution%20in%20Gemini%20for%20Business/1_Gemini%20and%20the%20Agent%20Sandbox/gemini-and-the-agent-sandbox.md)
+- [x] `2_Code Execution - Sandboxes and the Gemini SDK` → [`code-execution-sandboxes-and-gemini-sdk.md`](4_Build%20Agents%20with%20Code%20Execution%20in%20Gemini%20for%20Business/2_Code%20Execution%20-%20Sandboxes%20and%20the%20Gemini%20SDK/code-execution-sandboxes-and-gemini-sdk.md)
+- [x] `3_Integrate Code Execution into Agent Workflows` → [`integrate-code-execution-into-workflows.md`](4_Build%20Agents%20with%20Code%20Execution%20in%20Gemini%20for%20Business/3_Integrate%20Code%20Execution%20into%20Agent%20Workflows/integrate-code-execution-into-workflows.md)
 
 ### 5_Craft ADK Agents with Persistent Memories
-- [ ] `1_Define context engineering`
-- [ ] `2_Evaluate the cost implications of agent context`
-- [ ] `3_Add skills to agents`
-- [ ] `5_Manage data persistence in Gemini platform`
-- [ ] `9_Define sessions`
-- [ ] `10_Design sessions for multi-agent systems`
-- [ ] `11_Examine the session object`
-- [ ] `12_Explore state and the session's scratchpad`
-- [ ] `13_Manage sessions with a SessionService`
-- [ ] `16_Define memory`
-- [ ] `17_Analyze the anatomy of agent memory`
-- [ ] `18_Set up Memory Bank on Gemini platform`
-- [ ] `19_Define memory generation`
-- [ ] `20_Define memory consolidation`
-- [ ] `21_Define memory provenance`
-- [ ] `22_Define memory retrieval`
-- [ ] `23_Perform inference with memories`
-- [ ] `28_Manage long context conversations`
-- [ ] `29_Test and evaluate memory-enabled agents`
-- [ ] `30_Consider the architectural pillars of memory`
-- [ ] `31_Mitigate privacy and security risks`
+- [x] `1_Define context engineering` → [`define-context-engineering.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/1_Define%20context%20engineering/define-context-engineering.md)
+- [x] `2_Evaluate the cost implications of agent context` → [`evaluate-cost-implications-of-context.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/2_Evaluate%20the%20cost%20implications%20of%20agent%20context/evaluate-cost-implications-of-context.md)
+- [x] `3_Add skills to agents` → [`add-skills-to-agents.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/3_Add%20skills%20to%20agents/add-skills-to-agents.md)
+- [x] `5_Manage data persistence in Gemini platform` → [`manage-data-persistence-in-gemini.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/5_Manage%20data%20persistence%20in%20Gemini%20platform/manage-data-persistence-in-gemini.md)
+- [x] `9_Define sessions` → [`define-sessions.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/9_Define%20sessions/define-sessions.md)
+- [x] `10_Design sessions for multi-agent systems` → [`design-sessions-for-multi-agent-systems.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/10_Design%20sessions%20for%20multi-agent%20systems/design-sessions-for-multi-agent-systems.md)
+- [x] `11_Examine the session object` → [`examine-the-session-object.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/11_Examine%20the%20session%20object/examine-the-session-object.md)
+- [x] `12_Explore state and the session's scratchpad` → [`session-state-and-scratchpad.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/12_Explore%20state%20and%20the%20session's%20scratchpad/session-state-and-scratchpad.md)
+- [x] `13_Manage sessions with a SessionService` → [`manage-sessions-with-session-service.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/13_Manage%20sessions%20with%20a%20SessionService/manage-sessions-with-session-service.md)
+- [x] `16_Define memory` → [`define-memory.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/16_Define%20memory/define-memory.md)
+- [x] `17_Analyze the anatomy of agent memory` → [`analyze-memory-anatomy.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/17_Analyze%20the%20anatomy%20of%20agent%20memory/analyze-memory-anatomy.md)
+- [x] `18_Set up Memory Bank on Gemini platform` → [`set-up-memory-bank-on-gemini.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/18_Set%20up%20Memory%20Bank%20on%20Gemini%20platform/set-up-memory-bank-on-gemini.md)
+- [x] `19_Define memory generation` → [`define-memory-generation.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/19_Define%20memory%20generation/define-memory-generation.md)
+- [x] `20_Define memory consolidation` → [`define-memory-consolidation.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/20_Define%20memory%20consolidation/define-memory-consolidation.md)
+- [x] `21_Define memory provenance` → [`define-memory-provenance.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/21_Define%20memory%20provenance/define-memory-provenance.md)
+- [x] `22_Define memory retrieval` → [`define-memory-retrieval.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/22_Define%20memory%20retrieval/define-memory-retrieval.md)
+- [x] `23_Perform inference with memories` → [`perform-inference-with-memories.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/23_Perform%20inference%20with%20memories/perform-inference-with-memories.md)
+- [x] `28_Manage long context conversations` → [`manage-long-context-conversations.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/28_Manage%20long%20context%20conversations/manage-long-context-conversations.md)
+- [x] `29_Test and evaluate memory-enabled agents` → [`test-and-evaluate-memory-agents.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/29_Test%20and%20evaluate%20memory-enabled%20agents/test-and-evaluate-memory-agents.md)
+- [x] `30_Consider the architectural pillars of memory` → [`architectural-pillars-of-memory.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/30_Consider%20the%20architectural%20pillars%20of%20memory/architectural-pillars-of-memory.md)
+- [x] `31_Mitigate privacy and security risks` → [`mitigate-privacy-and-security-risks.md`](5_Craft%20ADK%20Agents%20with%20Persistent%20Memories/31_Mitigate%20privacy%20and%20security%20risks/mitigate-privacy-and-security-risks.md)
 
 ### 6_Evaluate Generative and Agentic Systems
-- [ ] `2_Making the case for custom evaluation`
-- [ ] `3_Exploring evaluation-driven development`
-- [ ] `5_Read deterministic metrics`
-- [ ] `6_Discover human computation`
-- [ ] `7_Scale with autoraters (LLM-as-a-judge)`
-- [ ] `9_Learn the art of rubric design`
-- [ ] `10_Create adaptive rubrics`
-- [ ] `12_Evaluate tools, skills, and subagents`
-- [ ] `13_Map trajectories`
-- [ ] `15_Compare offline and online evaluation`
-- [ ] `16_Explore synthetic data and user simulation`
-- [ ] `18_Create an evaluation plan`
-- [ ] `19_Review the big picture`
+- [x] `2_Making the case for custom evaluation` → [`making-the-case-for-custom-evaluation.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/2_Making%20the%20case%20for%20custom%20evaluation/making-the-case-for-custom-evaluation.md)
+- [x] `3_Exploring evaluation-driven development` → [`evaluation-driven-development.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/3_Exploring%20evaluation-driven%20development/evaluation-driven-development.md)
+- [x] `5_Read deterministic metrics` → [`read-deterministic-metrics.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/5_Read%20deterministic%20metrics/read-deterministic-metrics.md)
+- [x] `6_Discover human computation` → [`discover-human-computation.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/6_Discover%20human%20computation/discover-human-computation.md)
+- [x] `7_Scale with autoraters (LLM-as-a-judge)` → [`scale-with-autoraters.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/7_Scale%20with%20autoraters%20(LLM-as-a-judge)/scale-with-autoraters.md)
+- [x] `9_Learn the art of rubric design` → [`rubric-design-and-linting.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/9_Learn%20the%20art%20of%20rubric%20design/rubric-design-and-linting.md)
+- [x] `10_Create adaptive rubrics` → [`adaptive-rubrics.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/10_Create%20adaptive%20rubrics/adaptive-rubrics.md)
+- [x] `12_Evaluate tools, skills, and subagents` → [`evaluate-tools-skills-and-subagents.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/12_Evaluate%20tools%2C%20skills%2C%20and%20subagents/evaluate-tools-skills-and-subagents.md)
+- [x] `13_Map trajectories` → [`map-trajectories.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/13_Map%20trajectories/map-trajectories.md)
+- [x] `15_Compare offline and online evaluation` → [`offline-vs-online-evaluation.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/15_Compare%20offline%20and%20online%20evaluation/offline-vs-online-evaluation.md)
+- [x] `16_Explore synthetic data and user simulation` → [`synthetic-data-and-user-simulation.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/16_Explore%20synthetic%20data%20and%20user%20simulation/synthetic-data-and-user-simulation.md)
+- [x] `18_Create an evaluation plan` → [`create-an-evaluation-plan.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/18_Create%20an%20evaluation%20plan/create-an-evaluation-plan.md)
+- [x] `19_Review the big picture` → [`end-to-end-evaluation-big-picture.md`](6_Evaluate%20Generative%20and%20Agentic%20Systems/19_Review%20the%20big%20picture/end-to-end-evaluation-big-picture.md)
 
 ### 7_Evaluate Agents with Gemini
-- [ ] `1_Explore core concepts and terminology`
-- [ ] `2_Tour the console - Where everything lives`
-- [ ] `3_Connect concepts and agent evaluation`
-- [ ] `5_Discover traces, sessions, and telemetry`
-- [ ] `6_Emit and capture telemetry`
-- [ ] `7_Read a trace to debug agent behavior`
-- [ ] `9_Generate eval cases with scenario generation`
-- [ ] `10_Run the User Simulator`
-- [ ] `12_Choose and apply predefined metrics`
-- [ ] `13_Author and reuse custom metrics`
-- [ ] `15_Launch offline evaluations`
+- [x] `1_Explore core concepts and terminology` → [`core-concepts-and-terminology.md`](7_Evaluate%20Agents%20with%20Gemini/1_Explore%20core%20concepts%20and%20terminology/core-concepts-and-terminology.md)
+- [x] `2_Tour the console - Where everything lives` → [`tour-the-console-where-everything-lives.md`](7_Evaluate%20Agents%20with%20Gemini/2_Tour%20the%20console%20-%20Where%20everything%20lives/tour-the-console-where-everything-lives.md)
+- [x] `3_Connect concepts and agent evaluation` → [`connect-concepts-and-agent-evaluation.md`](7_Evaluate%20Agents%20with%20Gemini/3_Connect%20concepts%20and%20agent%20evaluation/connect-concepts-and-agent-evaluation.md)
+- [x] `5_Discover traces, sessions, and telemetry` → [`discover-traces-sessions-and-telemetry.md`](7_Evaluate%20Agents%20with%20Gemini/5_Discover%20traces%2C%20sessions%2C%20and%20telemetry/discover-traces-sessions-and-telemetry.md)
+- [x] `6_Emit and capture telemetry` → [`emit-and-capture-telemetry.md`](7_Evaluate%20Agents%20with%20Gemini/6_Emit%20and%20capture%20telemetry/emit-and-capture-telemetry.md)
+- [x] `7_Read a trace to debug agent behavior` → [`reading-traces-to-debug-agent-behavior.md`](7_Evaluate%20Agents%20with%20Gemini/7_Read%20a%20trace%20to%20debug%20agent%20behavior/reading-traces-to-debug-agent-behavior.md)
+- [x] `9_Generate eval cases with scenario generation` → [`scenario-generation.md`](7_Evaluate%20Agents%20with%20Gemini/9_Generate%20eval%20cases%20with%20scenario%20generation/scenario-generation.md)
+- [x] `10_Run the User Simulator` → [`run-the-user-simulator.md`](7_Evaluate%20Agents%20with%20Gemini/10_Run%20the%20User%20Simulator/run-the-user-simulator.md)
+- [x] `12_Choose and apply predefined metrics` → [`choose-and-apply-predefined-metrics.md`](7_Evaluate%20Agents%20with%20Gemini/12_Choose%20and%20apply%20predefined%20metrics/choose-and-apply-predefined-metrics.md)
+- [x] `13_Author and reuse custom metrics` → [`author-and-reuse-custom-metrics.md`](7_Evaluate%20Agents%20with%20Gemini/13_Author%20and%20reuse%20custom%20metrics/author-and-reuse-custom-metrics.md)
+- [x] `15_Launch offline evaluations` → [`launch-offline-evaluations.md`](7_Evaluate%20Agents%20with%20Gemini/15_Launch%20offline%20evaluations/launch-offline-evaluations.md)
+- [x] `16_Read and triage results in the console` → [`read-and-triage-results-in-console.md`](7_Evaluate%20Agents%20with%20Gemini/16_Read%20and%20triage%20results%20in%20the%20console/read-and-triage-results-in-console.md)
+- [x] `18_Set up online monitors for LIVE traffic` → [`set-up-online-monitors-for-live-traffic.md`](7_Evaluate%20Agents%20with%20Gemini/18_Set%20up%20online%20monitors%20for%20LIVE%20traffic/set-up-online-monitors-for-live-traffic.md)
+- [x] `19_Read production quality in the dashboard` → [`read-production-quality-in-the-dashboard.md`](7_Evaluate%20Agents%20with%20Gemini/19_Read%20production%20quality%20in%20the%20dashboard/read-production-quality-in-the-dashboard.md)
+- [x] `20_Alert on quality drift` → [`alert-on-quality-drift.md`](7_Evaluate%20Agents%20with%20Gemini/20_Alert%20on%20quality%20drift/alert-on-quality-drift.md)
+- [x] `22_Cluster and triage failures` → [`cluster-and-triage-failures.md`](7_Evaluate%20Agents%20with%20Gemini/22_Cluster%20and%20triage%20failures/cluster-and-triage-failures.md)
+- [x] `23_Optimize the agent and verify the fix` → [`optimize-agent-and-verify-fix.md`](7_Evaluate%20Agents%20with%20Gemini/23_Optimize%20the%20agent%20and%20verify%20the%20fix/optimize-agent-and-verify-fix.md)
+- [x] `24_Assemble the reference architecture` → [`assemble-the-reference-architecture.md`](7_Evaluate%20Agents%20with%20Gemini/24_Assemble%20the%20reference%20architecture/assemble-the-reference-architecture.md)
+- [x] `26_Author ADK eval datasets` → [`author-adk-eval-datasets.md`](7_Evaluate%20Agents%20with%20Gemini/26_Author%20ADK%20eval%20datasets/author-adk-eval-datasets.md)
+- [x] `27_Run evals and read the criteria` → [`run-evals-and-read-criteria.md`](7_Evaluate%20Agents%20with%20Gemini/27_Run%20evals%20and%20read%20the%20criteria/run-evals-and-read-criteria.md)
+- [x] `28_Examine LLM-judge metrics and managed eval` → [`examine-llm-judge-metrics-and-managed-eval.md`](7_Evaluate%20Agents%20with%20Gemini/28_Examine%20LLM-judge%20metrics%20and%20managed%20eval/examine-llm-judge-metrics-and-managed-eval.md)

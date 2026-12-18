@@ -17,7 +17,27 @@ flowchart LR
     J --> SYN["synthesizer"]
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Version / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Required by ADK 2.0 `Workflow` API and `ThreadPoolExecutor` concurrency |
+| `google-adk` (ADK 2.0) | `>=2.0.0` (`2.16.0`) | Graph `Workflow`, `Event`, `JoinNode` (modeled offline in `orchestration_engine.py`) |
+| Delegation Modes | `chat`, `task`, `single_turn` | Task-based `sub_agents` generating `request_task_<name>` |
+
+## 4. Technical Design
+
+### Orchestration Primitives (`orchestration_engine.py`)
+1. **Template Workflow Agents:**
+   - `SequentialAgent`: runs `sub_agents` in strict order sharing `state`.
+   - `ParallelAgent`: executes `sub_agents` concurrently via `ThreadPoolExecutor`, storing each result under its `output_key`.
+   - `LoopAgent`: repeats `sub_agents` until `exit_loop()` raises `ExitLoopSignal` or `max_iterations` is reached (`>= 1`).
+2. **ADK 2.0 Graph `Workflow`:**
+   - `Workflow(name, edges)` supports `"START"` chains, conditional routing via `Event(payload=..., route=...)` + dict edge mappings, and unlabelled multi-edge concurrent fan-out converging at `JoinNode(name)` (passing `{branch_name: output}` downstream).
+3. **Task-Based Collaboration (`CoordinatorRunner` & `SimpleAgent`):**
+   - `SimpleAgent` enforces the leaf-node constraint (`ValueError` if `mode in ("task", "single_turn")` has non-empty `sub_agents`).
+   - `CoordinatorRunner` generates `request_task_<name>` tools, runs multiple `single_turn` calls concurrently (while `task` calls run sequentially with clarification support), records `SessionBranch` audit trails, and isolates internal specialist reasoning from the coordinator.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Template Workflows, ADK 2.0 Graph Workflows, and Task-Based Collaboration

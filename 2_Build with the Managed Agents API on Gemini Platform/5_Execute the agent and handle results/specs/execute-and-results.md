@@ -23,7 +23,29 @@ sequenceDiagram
     end
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Contract | Version / Spec | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime (`dataclasses`, `Literal`) for execution simulation |
+| Interactions Data Plane | `background=True`, `store=True` | Mandatory async execution + server-side run persistence |
+| Streaming Protocol | Server-Sent Events (`created` → `start`/`delta`/`stop` → `completed`) | Carries `UsageMetrics` (`thought_tokens`) on `completed` |
+
+## 4. Technical Design
+
+### Execution Runtime Contracts (`execution_runtime.py`)
+1. **`ExecutionDataPlane.create(..., background, store, response_format)`:**
+   - Rejects synchronous calls (`background=False`) with `ValueError`.
+   - Returns `InteractionRun(status="in_progress")` immediately; only persists the run for `get(run_id)` lookup when `store=True`.
+2. **Reason-Act Steps & Safe Extraction (`RunStep`, `extract_final_answer`):**
+   - Steps carry `type` in `{"model_output", "function_call", "function_result"}`.
+   - Because runs may terminate with an empty `model_output` step, `extract_final_answer(steps)` iterates `reversed(steps)` and returns the first non-empty `model_output` text.
+3. **Stream-First + Poll-Fallback (`stream`, `consume_stream_with_poll_fallback`):**
+   - Emits `created`, per-step `start`/`delta`/`stop`, and `completed` (which attaches `UsageMetrics(input_tokens, output_tokens, thought_tokens)`).
+   - If the stream drops mid-run (`ConnectionError`), server-side work finishes independently and the client polls `get(run_id)` until `status == "completed"` (`polled.usage` remains `None`).
+4. **Structured Output (`DeclineReport`, `parse_typed_output`):**
+   - When `response_format=DeclineReport`, raw extracted JSON is parsed into typed `DeclineReport` and `SkuDecline` dataclasses.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Executing the Agent and Handling Results

@@ -13,7 +13,25 @@ flowchart LR
     L3 -->|"Meta Skill Factory"| GEN["Generate validated SKILL.md -> Save & load_skill_from_dir()"]
 ```
 
-## 3. Gherkin Scenarios
+## 3. Pinned Versions
+| Component / Spec | Value / Constraint | Notes |
+|---|---|---|
+| Python | `>=3.11` | Typed runtime for `SkillToolset` and Skill Registry simulation |
+| `agentskills.io` Spec Limits | `name` kebab-case `<= 64` chars; `description < 1024` chars; `SKILL.md < 500` lines | Enforced by `validate_skill_spec()` |
+| ADK & Registry APIs | `SkillToolset`, `load_skill_from_dir`, `agentplatform.Client` | Modeled offline in `skill_toolset_engine.py` |
+
+## 4. Technical Design
+
+### `SkillToolset`, Spec Validator & Registry (`skill_toolset_engine.py`)
+1. **`models.Skill`, `Frontmatter`, `Resources`:** Represents inline and directory-loaded skills (`SKILL.md` + `references/`, `scripts/`, `assets/`).
+2. **`validate_skill_spec` & `load_skill_from_dir`:** Parses YAML frontmatter, rejects non-kebab-case or `> 64`-char names, descriptions `>= 1024` chars, or `SKILL.md >= 500` lines, and loads L3 subdirectories.
+3. **`SkillToolset` (3 Progressive Disclosure Levels):**
+   - `list_skills()` (L1): exposes only `{name, description}` metadata at startup.
+   - `load_skill(name)` (L2): returns full `SKILL.md` body on activation.
+   - `load_skill_resource(skill_name, resource_path)` (L3): fetches `references/`, `scripts/`, or `assets/` files on demand.
+4. **`AgentPlatformClient.skills`:** Stores mutable `SkillEntity` pointers alongside immutable `SkillRevision` snapshots (`rev-1`, `rev-2`, ...) and provides ranked `retrieve(query, top_k)`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Progressive Disclosure with SkillToolset and Skill Registry

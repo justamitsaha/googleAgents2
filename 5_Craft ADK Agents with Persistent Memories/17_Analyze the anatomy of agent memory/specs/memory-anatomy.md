@@ -1,6 +1,16 @@
 # Spec: Memory Anatomy, Organization Patterns, and Ingestion Mechanics
 
-## Architecture
+## 1. Background ("Why")
+
+Unstructured text alone cannot serve every memory workload: core profile attributes (`job_status`, `technical_stack`) need O(1) contact-card lookups with strict enum validation rather than fuzzy vector queries, while episodic events and "remember this" notes belong in searchable collections or bounded rolling summaries.
+
+Memory Bank enforces four deterministic boundaries so extracted memories remain trustworthy at scale:
+- **Descriptive, schema-safe records:** Separating structured schemas (`UserProfile` validated via OpenAPI enums) from unstructured `MemoryRecord` items ensures updates consolidate deterministically (`full_time` -> `student`) instead of hallucinating invalid enum values.
+- **Debounced stream ingestion (`IngestEvents`):** Buffering incoming events by `stream_id` and deduplicating by `event_id` avoids redundant LLM extraction calls on retries and waits until `event_count` crosses the configured threshold.
+- **Strict scope keys (`user_id`, `session_id`, `app_id`):** Requiring an explicit scope tuple prevents user memories from bleeding across sessions or applications.
+- **Explicit modality policy (`source_only` vs `retain_media`):** Distinguishing text-derived insights from retained `inline_data` / `file_data` attachments controls storage footprint and retrieval latency.
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart TB
@@ -14,7 +24,29 @@ flowchart TB
     Org -->|Rolling Summary| Roll[(Single Evolving Summary)]
 ```
 
-## Scenarios
+## 3. Pinned Versions & Dependencies
+
+- **Runtime:** Python `>=3.11` (standard library `dataclasses`, `uuid`, `json`, `unittest`)
+- **Schema & API Reference:** Pydantic `BaseModel` / `model_json_schema()` pattern for `structured_memory_configs`; Vertex AI Agent Engine `.memories` surface (`generate`, `ingest_events`, `retrieve`, `retrieve_profiles`)
+- **Enum Contract:** `JOB_STATUS_VALUES = {"unemployed", "part_time", "full_time", "student"}`
+
+## 4. Technical Design
+
+| Component | Role | Contract / Behavior |
+| :--- | :--- | :--- |
+| `build_user_profile_schema()` & `validate_against_schema()` | Structured schema & enum enforcement | Validates fields/types and rejects `job_status` values outside `JOB_STATUS_VALUES` with `ValueError` |
+| `MemoryRecord` | Atomic Content + Metadata unit | Stores `memory_id`, `content`, `metadata` (`scope_level`, `knowledge_type`, `derivation`, `extraction`, `modality_mode`), `media_attachments` |
+| `_AgentEnginesResource.create()` | Engine registration | Binds `structured_memory_configs` schema map (e.g., `"user-profile"`) and `multimodal_mode` |
+| `_MemoriesResource.generate()` | Immediate LLM extraction | Updates structured profiles, appends collection records, extends rolling summary |
+| `_MemoriesResource.ingest_events()` | Buffered & deduplicated ingestion | Deduplicates on `(engine, stream_id, event_id)`; fires `generate()` and clears buffer once `len(buf) >= event_count` |
+| `_MemoriesResource.retrieve_profiles()` / `retrieve()` / `get_rolling_summary()` | Three organization readers | Serves structured profiles, unstructured collections, or pipe-joined rolling summary cleanly separated |
+
+**Boundary Rules:**
+1. Calling `ingest_events` with duplicate `event_id` values on the same `(engine, stream_id)` ignores duplicates without incrementing `buffered_events`.
+2. `retrieve()` returns only unstructured `MemoryRecord` items for the requested scope, distinct from `retrieve_profiles()`.
+3. `_norm_scope()` rejects empty scope dictionaries with `ValueError`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Memory Anatomy, Schemas, Triggered Ingestion, Scopes, and Modality

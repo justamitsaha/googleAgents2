@@ -1,6 +1,15 @@
 # Spec: Memory Provenance, Revisions, Selective Revocation, and Confidence Scoring
 
-## Architecture
+## 1. Background ("Why")
+
+Consolidated memories rarely come from one clean turn—they blend CRM records, explicit user forms, and implicit chat inferences over weeks. Without explicit **provenance lineage**, three serious failures happen: transient API/tool glitches pollute long-term memory, deleting one compromised or withdrawn source wipes unrelated user facts blended into the same `Memory`, and stale low-trust guesses linger forever with equal weight to corroborated truth.
+
+Memory Bank's provenance design prevents all three via deterministic lineage tracking:
+- **Trust hierarchy & tool isolation:** Ranking `bootstrapped` (`0.95`) > `user_explicit` (`0.90`) > `user_implicit` (`0.65`) > `tool_output` (`0.25`)—and rejecting `tool_output` by default—keeps noisy runtime results in short-term cache rather than long-term memory.
+- **Lineage snapshots (`Memory` -> `MemoryRevision` + `SourceContribution`):** Recording every contributing `source_id` enables **selective revocation**, regenerating surviving claims cleanly instead of blanket-deleting blended records.
+- **Corroboration + half-life confidence decay:** Scaling confidence by trusted corroboration (`min(0.20, 0.05 * (unique_sources - 1))`) and age half-life (`86400s`) prunes stale low-trust guesses while keeping confidence hints inside the LLM system prompt rather than user-facing text.
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart TB
@@ -15,7 +24,29 @@ flowchart TB
     Conf -->|above threshold| Sys[Inject into LLM System Prompt]
 ```
 
-## Scenarios
+## 3. Pinned Versions & Dependencies
+
+- **Runtime:** Python `>=3.11` (standard library `datetime`, `dataclasses`, `uuid`, `json`, `unittest`)
+- **Trust Weights (`SOURCE_TRUST_WEIGHTS`):** `bootstrapped=0.95`, `user_explicit=0.90`, `user_implicit=0.65`, `tool_output=0.25`
+- **Defaults:** `revisions_per_candidate_count=10`, `allow_tool_memory_generation=False`, `half_life_seconds=86400.0`, `min_confidence=0.45`
+
+## 4. Technical Design
+
+| Component | Role | Contract / Guarantees |
+| :--- | :--- | :--- |
+| `Memory` & `MemoryRevision` | Parent/child lineage hierarchy | `Memory` tracks consolidated `fact`, `scope`, `revisions`, `contributions`; child `MemoryRevision` captures `IntermediateExtractedMemory` snapshots |
+| `SourceContribution` | Granular attribution ledger | Associates `(source_id, source_tier, claim, value, timestamp)` for conflict resolution & selective revocation |
+| `ProvenanceMemoryBank.generate()` | Multi-source generator | Accepts `direct_contents_source`, `vertex_session_source` (defaulting `scope={"user_id": ref.user_id}`), or `direct_memories_source`; rejects `tool_output` unless allowed |
+| `revoke_source()` | Selective revocation | Removes contributions for `source_id`; deletes `Memory` only if surviving claims are empty, otherwise recomputes `fact` and appends a `MemoryRevision` |
+| `score_confidence()` & `prune_low_confidence()` | Dynamic decay & hygiene | Computes `(base_trust + corroboration_bonus) * 0.5**(age / half_life)` capped at `1.0` and removes entries `< min_confidence` |
+| `build_system_prompt_context()` | Prompt injection builder | Formats surviving facts with `[confidence=...]` strictly for system prompt injection |
+
+**Lineage & Trust Invariants:**
+1. Calling `generate()` with `source_tier="tool_output"` raises `ValueError` when `allow_tool_memory_generation=False`.
+2. Conflict resolution compares `(SOURCE_TRUST_WEIGHTS[tier], timestamp)` within the last `revisions_per_candidate_count` contributions so higher trust defeats weaker recent guesses.
+3. `vertex_session_source` without explicit `scope` binds automatically to `{"user_id": session.user_id}`.
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Memory Provenance Tracking, Lineage Curation, and Dynamic Confidence

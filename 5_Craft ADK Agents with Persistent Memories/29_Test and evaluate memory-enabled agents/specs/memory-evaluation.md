@@ -1,6 +1,15 @@
 # Spec: Testing and Evaluating Memory-Enabled Agents
 
-## Architecture
+## 1. Background ("Why")
+
+Tuning a memory-enabled agent by eyeballing chat transcripts misses silent regressions: an extractor may hoard noisy small talk (tanking Precision), miss a peanut allergy (tanking Recall and Task Success), or blow past user latency budgets on every turn.
+
+This specification enforces a three-layer evaluation harness anchored to a golden dataset (`configs/golden_eval_set.json`) and concrete production SLAs:
+- **Layer 1 (Generation Quality):** Precision, Recall, and F1 verify both noise rejection and critical fact capture without dividing by zero on empty sets.
+- **Layer 2 (Retrieval Performance + SLA Gate):** `Recall@K` confirms top-`K` ranking quality while `within_latency_sla` checks `latency_ms <= latency_budget_ms` (`200.0 ms` default).
+- **Layer 3 (End-to-End Task Success) + Iteration Deltas:** Compares memory-less vs. memory-enabled task outcomes and quantifies `compare_runs()` deltas + async generation throughput (`events_per_sec`) before shipping.
+
+## 2. Visual Architecture
 
 ```mermaid
 flowchart LR
@@ -17,7 +26,28 @@ flowchart LR
     Gate -->|Pass| Deploy[Deploy & Monitor]
 ```
 
-## Scenarios
+## 3. Pinned Versions & Dependencies
+
+- **Runtime:** Python `>=3.11` (standard library `dataclasses`, `json`, `pathlib`, `unittest`)
+- **Golden Dataset Asset:** `configs/golden_eval_set.json` (`golden_memories` + `cases`)
+- **Default Production SLA Thresholds:** `top_k=3`, `latency_budget_ms=200.0` (`p95_latency_ms <= 200.0` gate)
+
+## 4. Technical Design
+
+| Component | Role | Contract / Guarantees |
+| :--- | :--- | :--- |
+| `evaluate_generation_quality()` | Layer 1 Precision/Recall/F1 scorer | Case-insensitive whitespace-normalized set match; returns `0.0` metrics cleanly on empty generated/golden inputs |
+| `evaluate_retrieval_performance()` | Layer 2 `Recall@K` & latency gate | Computes `hits / len(expected)` over `retrieved[:k]`; sets `within_latency_sla = (latency_ms <= latency_budget_ms)` |
+| `evaluate_task_success()` | Layer 3 answer completeness judge | Checks all `required_answer_facts` appear in answer; reports `passed`, `score`, `missing_key_facts` |
+| `benchmark_generation_throughput()` | Background capacity benchmark | Computes `items_processed / elapsed_seconds`; raises `ValueError` if `elapsed_seconds <= 0` |
+| `MemoryEvalSuite` | Aggregator & run comparator | Produces `EvaluationReport` (`p95_latency_ms`, `all_within_latency_sla`, `task_success_rate`) and `compare_runs()` metric deltas |
+
+**Metric & Boundary Guarantees:**
+1. Empty `generated_facts` or `golden_facts` returns `0.0` for Precision, Recall, and F1 without raising `ZeroDivisionError`.
+2. Empty `expected_relevant` or `k < 1` returns `recall_at_k = 0.0` cleanly while still recording `within_latency_sla`.
+3. `within_latency_sla` treats `<= latency_budget_ms` as passing and strictly rejects `> latency_budget_ms` (e.g., `280ms > 200ms` -> `False`).
+
+## 5. Gherkin Scenarios
 
 ```gherkin
 Feature: Three-Layer Memory Evaluation and Production Readiness
